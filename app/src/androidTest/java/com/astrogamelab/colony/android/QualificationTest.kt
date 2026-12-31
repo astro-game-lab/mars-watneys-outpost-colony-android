@@ -72,10 +72,47 @@ class QualificationTest {
             val remote=UiDevice.getInstance(instrumentation)
             remote.pressDPadRight();remote.pressBack()
         }
+        // RC2: actual emulator screenshots and geometry checks of the web-style top panels.
+        val title=compose.onNodeWithTag("game-title")
+        title.assertIsDisplayed()
+        val player=compose.onNodeWithTag("player-0").assertIsDisplayed()
+        val playerBounds=player.fetchSemanticsNode().boundsInRoot
+        if(tv)assertTrue(title.fetchSemanticsNode().boundsInRoot.height >
+            compose.onNodeWithText(snapshot.names[0],useUnmergedTree=true).fetchSemanticsNode().boundsInRoot.height)
+        capture("rc2-title")
         compose.onNodeWithTag("menu").performClick()
-        compose.onNodeWithText("Leave game").performClick()
+        val menuPanel=compose.onNodeWithTag("menu-panel").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val root=compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val status=compose.onNodeWithTag("state-panel").fetchSemanticsNode().boundsInRoot
+        assertEquals(root.width,menuPanel.width,1f)
+        assertEquals(menuPanel.bottom,status.top,1f)
+        compose.onNodeWithContentDescription("Leave game").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Hide Building costs").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Hide Mission").assertIsDisplayed()
+        compose.onNodeWithText("Hide Building costs").assertDoesNotExist()
+        capture("rc2-menu")
+        compose.onNodeWithContentDescription("Hide Building costs").performClick()
+        compose.onNodeWithTag("menu-panel").assertDoesNotExist()
+        compose.onNodeWithTag("menu").performClick()
+        compose.onNodeWithContentDescription("Show Building costs").performClick()
+        compose.onNodeWithTag("menu-panel").assertDoesNotExist()
+        player.performClick()
+        val close=compose.onNodeWithContentDescription("Close player information").assertIsDisplayed()
+        val selectedPanel=compose.onNodeWithTag("state-panel").fetchSemanticsNode().boundsInRoot
+        val closeBounds=close.fetchSemanticsNode().boundsInRoot
+        assertTrue(closeBounds.top>selectedPanel.top)
+        assertTrue(closeBounds.bottom<selectedPanel.bottom)
+        assertEquals(closeBounds.width,closeBounds.height,1f)
+        assertEquals(playerBounds,player.fetchSemanticsNode().boundsInRoot)
+        capture("rc2-player-information")
+        close.performClick()
+        compose.onNodeWithContentDescription("Close player information").assertDoesNotExist()
+        compose.onNodeWithTag("menu").performClick()
+        compose.onNodeWithContentDescription("Leave game").performClick()
         compose.onNodeWithText("Stop watching this game?").assertIsDisplayed()
-        compose.onNodeWithText("Leave game").performClick()
+        compose.onNodeWithContentDescription("Back").assertIsDisplayed()
+        capture("rc2-leave-confirmation")
+        compose.onNodeWithContentDescription("Leave game").performClick()
         compose.runOnIdle{assertTrue(left)}
     }
     @Test fun opensAllPublicConfigurations(){
@@ -96,6 +133,16 @@ class QualificationTest {
                 compose.onNodeWithTag("zoom-out").assertIsDisplayed()
                 val representative=id in setOf("base-4-fixed","ascendancy-4-fixed")||id.startsWith("dominion-deep-frontier-4-")||id=="frontier-sentinel-outbreak-4-fixed"
                 if(representative)capture("$id-zoom-in")
+                if(id=="ascendancy-4-fixed"){
+                    compose.onNodeWithTag("menu").performClick()
+                    compose.onNodeWithContentDescription("Hide Development").assertIsDisplayed()
+                    capture("rc2-advanced-menu")
+                    compose.onNodeWithTag("menu").performClick()
+                    compose.onNodeWithTag("player-0").performClick()
+                    compose.onNodeWithContentDescription("Close player information").assertIsDisplayed()
+                    capture("rc2-advanced-player-information")
+                    compose.onNodeWithContentDescription("Close player information").performClick()
+                }
                 compose.onNodeWithTag("zoom-out").performClick()
                 compose.waitForIdle()
                 compose.onNodeWithTag("zoom-in").assertIsDisplayed()

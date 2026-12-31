@@ -106,9 +106,9 @@ internal val LocalUiScale=compositionLocalOf{1f}
     Image(image,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop,colorFilter=filter)
     if(!game)Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xf2120f15),Color(0xaa211014),Color.Transparent))))
 }
-@Composable private fun Header(name:String, content:@Composable RowScope.()->Unit={}){
+@Composable private fun Header(name:String,tv:Boolean, content:@Composable RowScope.()->Unit={}){
     Row(Modifier.fillMaxWidth().height(ui(58)).background(TitleBrush).padding(horizontal=ui(12)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(14))){
-        TextLine(GameTitle,15,true)
+        TextLine(GameTitle,if(tv)24 else 15,true)
         Spacer(Modifier.weight(1f));content()
         if(name.isNotEmpty()){OutlineIcon("person",Modifier.size(ui(18)));TextLine(name,15)}
     }
@@ -125,7 +125,7 @@ internal val LocalUiScale=compositionLocalOf{1f}
                 Screen.Loading -> Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){TextLine("Connecting…",32)}
                 is Screen.Error -> Column(Modifier.align(Alignment.Center).background(Panel).padding(ui(30)),horizontalAlignment=Alignment.CenterHorizontally){TextLine(screen.message);ColonyButton("Retry",onRetry)}
                 is Screen.Authorize -> AuthorizationScreen(screen,tv)
-                is Screen.Home -> HomeScreen(screen,onWatch,onReject)
+                is Screen.Home -> HomeScreen(screen,tv,onWatch,onReject)
                 is Screen.Watching -> key(screen.id){GameScreen(screen,tv,onLeave)}
             }
         }
@@ -134,7 +134,7 @@ internal val LocalUiScale=compositionLocalOf{1f}
 @Composable private fun AuthorizationScreen(state:Screen.Authorize,tv:Boolean){
     val context=LocalContext.current
     Column(Modifier.fillMaxSize()){
-        Header("")
+        Header("",tv)
         Box(Modifier.fillMaxSize().padding(horizontal=ui(115)),contentAlignment=Alignment.CenterStart){
             Row(Modifier.widthIn(max=ui(1080)).clip(RoundedCornerShape(ui(18))).background(Dialog).border(ui(1),Border,RoundedCornerShape(ui(18))).padding(ui(42)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(42))){
                 val qr=remember(state.challenge?.verificationUrlComplete){
@@ -164,14 +164,14 @@ internal fun scenarioLabel(config:GameConfig):String {
     val name=config.gameType.replaceFirstChar{it.uppercase()}
     return if(config.scenarioId==null)name else "$name · "+config.scenarioId.orEmpty().split("-").joinToString(" "){it.replaceFirstChar{c->c.uppercase()}}
 }
-@Composable private fun HomeScreen(screen:Screen.Home,watch:(String)->Unit,reject:(String)->Unit){
+@Composable private fun HomeScreen(screen:Screen.Home,tv:Boolean,watch:(String)->Unit,reject:(String)->Unit){
     val h=screen.state
     var inviteIndex by remember{mutableIntStateOf(0)}
     val invites=h.watchInvites
     val index=inviteIndex.coerceIn(0,(invites.size-1).coerceAtLeast(0))
     val focus=remember{FocusRequester()}
     Column(Modifier.fillMaxSize()){
-        Header(h.name)
+        Header(h.name,tv)
         Box(Modifier.fillMaxSize().padding(horizontal=ui(115)),contentAlignment=Alignment.CenterStart){
             Column(Modifier.width(ui(900)).clip(RoundedCornerShape(ui(18))).background(Dialog).border(ui(1),Color(0xff445460),RoundedCornerShape(ui(18))).padding(ui(25)),verticalArrangement=Arrangement.spacedBy(ui(16))){
                 TextLine("ASTRO GAME LAB · COLONY",14,true,color=Accent)

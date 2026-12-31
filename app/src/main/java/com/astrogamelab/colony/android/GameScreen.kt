@@ -22,6 +22,7 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.*
 import com.astrogamelab.colony.protocol.*
 import com.astrogamelab.colony.render.*
@@ -94,6 +95,12 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     var mission by remember{mutableStateOf(true)}
     var development by remember{mutableStateOf(true)}
     val panFocus=remember{FocusRequester()}
+    val menuFocus=remember{FocusRequester()}
+    val menuFirstFocus=remember{FocusRequester()}
+    val context=LocalContext.current
+    val sprites=remember{Sprites(context.applicationContext)}
+    LaunchedEffect(menu,confirm){if(tv&&(menu||confirm))runCatching{menuFirstFocus.requestFocus()}}
+    fun dismissMenu(){menu=false;confirm=false;if(tv)runCatching{menuFocus.requestFocus()}}
     var notice by remember{mutableStateOf("")}
     var inspection by remember{mutableStateOf<String?>(null)}
     LaunchedEffect(inspection){if(inspection!=null){delay(5000);inspection=null}}
@@ -115,20 +122,20 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
         notice=""
     }
     fun back(){
-        when{pan->{pan=false;runCatching{panFocus.requestFocus()}};confirm->confirm=false;menu->menu=false;selectedPlayer!=null->selectedPlayer=null;inspection!=null->inspection=null;else->confirm=true}
+        when{pan->{pan=false;runCatching{panFocus.requestFocus()}};confirm->confirm=false;menu->dismissMenu();selectedPlayer!=null->selectedPlayer=null;inspection!=null->inspection=null;else->confirm=true}
     }
     BackHandler{back()}
     Column(Modifier.fillMaxSize()){
         Row(Modifier.fillMaxWidth().height(ui(60)).background(TitleBrush).padding(horizontal=ui(12)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(6))){
-            IconButton("menu","Menu",{menu=!menu;confirm=false})
-            TextLine(GameTitle,15,true)
+            IconButton("menu","Menu",{if(menu||confirm)dismissMenu() else menu=true},Modifier.focusRequester(menuFocus))
+            TextLine(GameTitle,if(tv)24 else 15,true,modifier=Modifier.testTag("game-title"))
             Box(Modifier.weight(1f),contentAlignment=Alignment.CenterEnd){
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(ui(6)),verticalAlignment=Alignment.CenterVertically){
             if(snap!=null)for(p in snap.view.players){
                 val active=p.id==snap.view.active;val color=Color(ownerColor(snap.view,p.id))
                 var focused by remember{mutableStateOf(false)}
                 val shape=RoundedCornerShape(ui(9))
-                Row(Modifier.height(ui(46)).onFocusChanged{focused=it.isFocused}.background(Color(0xff0d1926),shape)
+                Row(Modifier.height(ui(46)).testTag("player-${p.id}").onFocusChanged{focused=it.isFocused}.background(Color(0xff0d1926),shape)
                     .border(ui(if(focused)3 else 1),if(focused)Color.White else Border,shape)
                     .clickable(role=Role.Button){selectedPlayer=if(selectedPlayer==p.id)null else p.id;menu=false}
                     .padding(horizontal=ui(8)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(5))){
@@ -140,7 +147,25 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
             }}
             OutlineIcon("person",Modifier.size(ui(18)));TextLine(w.name,15)
         }
-        Row(Modifier.fillMaxWidth().height(ui(34)).background(Panel).padding(horizontal=ui(20)),verticalAlignment=Alignment.CenterVertically){
+        // A web-style menu row, between the title and turn/player information; not a dropdown.
+        if(menu||confirm)Row(Modifier.fillMaxWidth().height(ui(56)).background(Panel).testTag("menu-panel")
+            .padding(horizontal=ui(12),vertical=ui(6)),verticalAlignment=Alignment.CenterVertically,
+            horizontalArrangement=Arrangement.spacedBy(ui(6),Alignment.CenterHorizontally)){
+            if(confirm){
+                TextLine("Stop watching this game?",15)
+                IconButton("leave-game","Leave game",leave,Modifier.focusRequester(menuFirstFocus),danger=true)
+                IconButton("back","Back",{confirm=false})
+            }else{
+                IconButton("leave-game","Leave game",{confirm=true},Modifier.focusRequester(menuFirstFocus))
+                IconButton("building-costs",if(costs)"Hide Building costs" else "Show Building costs",{costs=!costs;dismissMenu()})
+                IconButton("mission",if(mission)"Hide Mission" else "Show Mission",{mission=!mission;dismissMenu()})
+                if(snap?.view?.players?.any{it.tracks!=null}==true)
+                    IconButton("development",if(development)"Hide Development" else "Show Development",{development=!development;dismissMenu()},
+                        graphic={Sprite(sprites,"track:research",26)})
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(ui(if(selectedPlayer!=null)56 else 34)).background(Panel).testTag("state-panel")
+            .padding(horizontal=ui(20),vertical=ui(if(selectedPlayer!=null)6 else 0)),verticalAlignment=Alignment.CenterVertically){
             val v=snap?.view
             if(snap!=null&&v!=null){
                 val selected=selectedPlayer
@@ -151,13 +176,11 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                     TextLine(if(selected!=null)playerDetails(snap,selected)else snap.names[v.active]+"’s turn · "+(phases[v.phase]?:"Game in progress"),15)
                 }
                 Spacer(Modifier.weight(1f))
-                if(selected!=null)ColonyButton("×",{selectedPlayer=null})
+                if(selected!=null)IconButton("close","Close player information",{selectedPlayer=null})
             } else TextLine(w.message?:"Connecting…")
         }
         BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()){
             if(snap!=null){
-                val context=LocalContext.current
-                val sprites=remember{Sprites(context.applicationContext)}
                 val raid=remember(snap.view.geometry,snap.view.stations,snap.view.raid!=null){marauderRoute(snap.view)}
                 val painter=remember(snap.view,snap.names,raid){BoardPainter(sprites,snap,raid)}
                 val density=LocalDensity.current
@@ -230,13 +253,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                 }
             }else Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){TextLine(w.message?:"Connecting…",30)}
             if(notice.isNotBlank()||w.message!=null||inspection!=null)Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0xff15232c)).padding(horizontal=ui(8),vertical=ui(5)),contentAlignment=Alignment.Center){TextLine(w.message?:inspection?:notice,15,true,color=Accent)}
-            if(menu||confirm)Column(Modifier.align(Alignment.TopStart).padding(ui(10)).background(Panel).padding(ui(16)),verticalArrangement=Arrangement.spacedBy(ui(8))){
-                if(confirm){TextLine("Stop watching this game?",24);ColonyButton("Leave game",leave);ColonyButton("Back",{confirm=false})}
-                else{ColonyButton(if(costs)"Hide Building costs" else "Show Building costs",{costs=!costs;menu=false})
-                    if(snap?.view?.players?.any{it.tracks!=null}==true)ColonyButton(if(development)"Hide Development" else "Show Development",{development=!development;menu=false})
-                    ColonyButton(if(mission)"Hide Mission" else "Show Mission",{mission=!mission;menu=false})
-                    ColonyButton("Leave game",{confirm=true});ColonyButton("Back",{menu=false})}
-            }
+
         }
     }
 }
