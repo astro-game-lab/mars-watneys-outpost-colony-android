@@ -11,6 +11,7 @@ adb start-server
 emulator -avd colony-ci -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -accel "${EMULATOR_ACCEL:-on}" -memory 2048 -cores 2 -partition-size 2048 > captures/emulator.log 2>&1 &
 emu=$!
 cleanup() {
+  timeout 10 adb pull /sdcard/Android/data/com.astrogamelab.colony.android/files/qa captures/ >/dev/null 2>&1 || true
   timeout 10 adb logcat -d -t 500 > captures/logcat.txt 2>&1 || true
   timeout 10 adb emu kill >/dev/null 2>&1 || true
   kill "$emu" 2>/dev/null || true

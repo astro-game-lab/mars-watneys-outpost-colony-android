@@ -4,7 +4,10 @@ import android.content.pm.PackageManager
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.graphics.asAndroidBitmap
+import android.graphics.Bitmap
+import java.io.File
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
@@ -19,9 +22,14 @@ import org.junit.Assert.*
 
 @RunWith(AndroidJUnit4::class)
 class QualificationTest {
-    @get:Rule val compose=createComposeRule()
+    @get:Rule val compose=createAndroidComposeRule<FixtureActivity>()
     private val instrumentation=InstrumentationRegistry.getInstrumentation()
     private val tv=instrumentation.targetContext.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    private fun capture(name:String){
+        val dir=requireNotNull(instrumentation.targetContext.getExternalFilesDir("qa"))
+        val img=compose.onRoot().captureToImage().asAndroidBitmap()
+        File(dir,"$name.png").outputStream().use{img.compress(Bitmap.CompressFormat.PNG,100,it)}
+    }
     @Test fun nativeAuthorizationAndHome(){
         var state by mutableStateOf<Screen>(Screen.Authorize(DeviceChallenge("12345678","a".repeat(64),600,5,"https://colony-tv-auth.astrogamelab.workers.dev/api/spectator/v1/device/pair","https://colony-tv-auth.astrogamelab.workers.dev/api/spectator/v1/device/pair?code=12345678&proof="+"b".repeat(64)),600))
         var watched:String?=null
@@ -29,8 +37,10 @@ class QualificationTest {
         compose.setContent{ColonyApp(state,tv,{watched=it},{},{},{})}
         compose.onNodeWithText("Authorize this device").assertIsDisplayed()
         compose.onNodeWithContentDescription("Scan to authorize Colony").assertIsDisplayed()
+        capture("authorization")
         compose.runOnIdle{state=Screen.Home(HomeState("Nova123",listOf(game),listOf(game.copy(id="invite",`private`=true,inviter="Atlas472"))))}
         compose.onNodeWithText("Multiplayer games").assertIsDisplayed()
+        capture("home")
         compose.onNodeWithText("Accept").performClick()
         compose.runOnIdle{assertEquals("invite",watched)}
         if(tv){
@@ -74,9 +84,12 @@ class QualificationTest {
                 compose.runOnIdle{state=Screen.Watching(id,"Nova123",FrameState(id,3,snap,lastDice=snap.view.lastRoll))}
                 compose.waitForIdle()
                 compose.onNodeWithTag("zoom-out").assertIsDisplayed()
+                val representative=id in setOf("base-4-fixed","ascendancy-4-fixed")||id.startsWith("dominion-deep-frontier-4-")||id=="frontier-sentinel-outbreak-4-fixed"
+                if(representative)capture("$id-zoom-in")
                 compose.onNodeWithTag("zoom-out").performClick()
                 compose.waitForIdle()
                 compose.onNodeWithTag("zoom-in").assertIsDisplayed()
+                if(representative)capture("$id-zoom-out")
                 compose.onNodeWithTag("zoom-in").performClick()
                 count++
             }
