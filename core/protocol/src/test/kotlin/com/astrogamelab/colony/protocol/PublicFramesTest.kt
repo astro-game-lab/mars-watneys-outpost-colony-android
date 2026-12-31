@@ -1,0 +1,79 @@
+package com.astrogamelab.colony.protocol
+
+import kotlinx.serialization.json.*
+import java.util.zip.GZIPInputStream
+import org.junit.Assert.*
+import org.junit.Test
+
+class PublicFramesTest {
+    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+    private fun fixtures(): List<JsonObject> = (1..6).flatMap { n ->
+        javaClass.getResourceAsStream("/public-fixtures-$n.json.gz")?.let { input ->
+            GZIPInputStream(input).bufferedReader().use { json.parseToJsonElement(it.readText()).jsonArray.map { v -> v.jsonObject } }
+        } ?: emptyList()
+    }
+    private fun id(f: JsonObject)=f.getValue("id").jsonPrimitive.content
+    private fun frame(f: JsonObject,key: String)=f.getValue(key).jsonObject
+    private fun render(frame: JsonObject)=frame.toString()
+    private fun applied(result: FrameResult,label: String): FrameResult.Applied {
+        assertTrue("$label: $result",result is FrameResult.Applied)
+        return result as FrameResult.Applied
+    }
+    @Test fun all106PublicProfilesAndDeltas() {
+        val fs=fixtures()
+        assertEquals(106,fs.size);assertEquals(106,fs.map(::id).toSet().size)
+        for(f in fs) {
+            val reducer=PublicFrameReducer(id(f))
+            // Type decode explicitly here so a fixture mismatch includes a field path.
+            json.decodeFromJsonElement<PublicSnapshot>(frame(f,"initial").getValue("snapshot"))
+            json.decodeFromJsonElement<PublicSnapshot>(f.getValue("expected"))
+            applied(reducer.accept(render(frame(f,"initial"))),"initial "+id(f))
+            applied(reducer.accept(render(frame(f,"before"))),"before "+id(f))
+            val after=applied(reducer.accept(render(frame(f,"delta"))),"delta "+id(f))
+            val expected=f.getValue("expected").jsonObject
+            assertEquals(id(f),json.decodeFromJsonElement<PublicSnapshot>(expected),after.state.publicSnapshot)
+            assertEquals(id(f),expected.getValue("view"),after.state.rawView)
+            assertEquals(3L,after.state.seq)
+            assertEquals(FrameResult.Ignored,reducer.accept(render(frame(f,"delta"))))
+        }
+    }
+    @Test fun wrongBasePrivatePayloadAndTerminal() {
+        val f=fixtures().first()
+        val reducer=PublicFrameReducer(id(f))
+        val initial=frame(f,"initial")
+        val delta=frame(f,"delta")
+        applied(reducer.accept(render(initial)),"initial")
+        val preserved=reducer.state
+        assertTrue(reducer.accept(render(delta)) is FrameResult.Reconnect)
+        assertEquals(preserved,reducer.state)
+        val mismatched=JsonObject(initial+("matchId" to JsonPrimitive("foreign")))
+        assertTrue(reducer.accept(render(mismatched)) is FrameResult.Reconnect)
+        assertTrue(reducer.accept(render(JsonObject(initial+("hand" to JsonPrimitive("private"))))) is FrameResult.Reconnect)
+        assertEquals(preserved,reducer.state)
+        assertEquals(FrameResult.Unsupported,reducer.accept(render(JsonObject(initial+("protocol" to JsonPrimitive(2))))))
+        val terminal=buildJsonObject { put("protocol",1);put("type","terminal");put("matchId",id(f));put("reason","abandoned") }
+        assertTrue(reducer.accept(render(terminal)) is FrameResult.Terminal)
+        assertEquals("abandoned",reducer.state.ended)
+        assertEquals(FrameResult.Ignored,reducer.accept(render(initial)))
+    }
+    @Test fun removingKeysAndReconnectSnapshot() {
+        val f=fixtures().first()
+        val before=frame(f,"before")
+        val reducer=PublicFrameReducer(id(f))
+        applied(reducer.accept(render(before)),"before")
+        val snap=before.getValue("snapshot").jsonObject
+        val oldView=snap.getValue("view").jsonObject
+        val partial=JsonObject(snap+("view" to buildJsonObject {}))
+        val delta=buildJsonObject {
+            put("protocol",1);put("type","snapshot");put("matchId",id(f));put("seq",3);put("baseSeq",2)
+            put("snapshot",partial);put("removed",JsonArray(listOf(JsonPrimitive("lastRoll"))));put("events",JsonArray(emptyList()))
+        }
+        val out=applied(reducer.accept(render(delta)),"removed")
+        assertNull(out.state.publicSnapshot!!.view.lastRoll)
+        assertEquals(JsonObject(oldView-"lastRoll"),out.state.rawView)
+        assertEquals("Preserve last dice independently of snapshot clearing",preservedDice(before),out.state.lastDice)
+        val full=JsonObject(frame(f,"before")+mapOf("seq" to JsonPrimitive(4),"resyncRequired" to JsonPrimitive(true)))
+        assertTrue(applied(reducer.accept(render(full)),"resync").resync)
+    }
+    private fun preservedDice(f: JsonObject)=json.decodeFromJsonElement<PublicSnapshot>(f.getValue("snapshot")).view.lastRoll
+}

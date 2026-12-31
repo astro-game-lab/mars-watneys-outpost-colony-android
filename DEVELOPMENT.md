@@ -3,6 +3,11 @@
 - JDK 21 for Gradle and Kotlin toolchain; JVM bytecode targets Java 17. Gradle 8.13, Android Gradle plugin 8.13.2, Kotlin 2.2.21, Compose BOM 2025.12.00. Versions are pinned in the catalog and wrapper.
 - compile/target SDK 36, min SDK 28 (confirm with emulator matrix).
 - Main application ID: `com.astrogamelab.colony.android`. Standalone application versioning begins at 1.0.0; development builds are not releases.
-- TV and phone/tablet launch intent filters share one landscape Activity. Stage 0 exercises native Compose and remote/touch input. Temporary Stage 0 launcher art is not the final approved asset set.
+- TV and phone/tablet launch intent filters share one landscape Activity. The native UI uses original game art and the approved launcher artwork. The public projection and deterministic world transform are independent from the Android UI.
 - Test with deterministic synthetic public-state fixtures only. Never commit credentials, keystores, live user data, private hands or hidden map seeds.
 - Release builds and approval of production native gateway or web-server changes are separate gates. No release publication before QA and owner sign-off.
+
+- Protocol fixtures: run `bash scripts/generate-fixtures.sh` (Node 24, public pinned Colony source). Generated synthetic public snapshot/delta files are ignored; immutable commit and fixture SHA-256 manifest are tracked. The generator uses the engine only in tests, not in Android runtime.
+
+- The initial native client consumes protocol v1 and the QR-only additive 1.5.1 gateway. Authentication tokens are encrypted at rest with Android Keystore, never put in QR or URL parameters. In-device HTTP mutation routes are limited to spectator admission, invitation rejection, leaving and device authorization.
+- Native geometry is compared to the exact upstream decorative route for each supported configuration. Source screenshots, device qualification and live integration remain release gates.

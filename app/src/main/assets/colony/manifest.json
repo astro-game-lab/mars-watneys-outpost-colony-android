@@ -1,0 +1,479 @@
+{
+  "upstream": "v1.5.0/cea3482a444d83e9bb615d4437bee40fde6c2ada",
+  "conversion": "Inkscape SVG png at width 256; exact WebP bytes",
+  "assets": [
+    {
+      "source": "ac-base-commerce.webp",
+      "sourceSha256": "98af312f96efeadd879346b6cacba104d263e370087978b18fd91653c25b36e5",
+      "asset": "ac-base-commerce.webp",
+      "sha256": "98af312f96efeadd879346b6cacba104d263e370087978b18fd91653c25b36e5",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "ac-base-research.webp",
+      "sourceSha256": "45532c2ca7c5c07136cbb0092f204e84f61afc80c6d1d9cc778827ef19584fa3",
+      "asset": "ac-base-research.webp",
+      "sha256": "45532c2ca7c5c07136cbb0092f204e84f61afc80c6d1d9cc778827ef19584fa3",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "ac-base-security.webp",
+      "sourceSha256": "39a95ca0788d5333a8a5198fead76b53662eb9c62b201805dfc93f43c1ad5600",
+      "asset": "ac-base-security.webp",
+      "sha256": "39a95ca0788d5333a8a5198fead76b53662eb9c62b201805dfc93f43c1ad5600",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "ac-credentials.svg",
+      "sourceSha256": "137b0403f9a040ff1ce7a2ca6496dccfd1c949da36ffa2c8280629d00df3ba70",
+      "asset": "ac-credentials.png",
+      "sha256": "6ed1c28150c587a0c3ca8b853852682f268b93b7d7aa655062457763fc8aacca",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "ac-data.svg",
+      "sourceSha256": "fbe0ca7713f195e29c6b980285b2c12bc503320f1c635b53f66d8cb0cf54e712",
+      "asset": "ac-data.png",
+      "sha256": "420e31b3edc51fc31e8569f13674960c783a3ed28675872858543fa3f2c48f93",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "ac-money.svg",
+      "sourceSha256": "be756ac2e8fe6347c100c2dd6b0e6d47b0298978e998cd1272f14f114700ee25",
+      "asset": "ac-money.png",
+      "sha256": "2a10f5c4618c13504feaef841b1f5cdfd14715ae346228b09e932ea86fbfea08",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "armour.svg",
+      "sourceSha256": "8ff8d02963da714c9c321e1a16fc32e968974fca22f12b59b1ff8bc796e8954b",
+      "asset": "armour.png",
+      "sha256": "11e8a2997384400f3b60ca540ffafecc443f376b0e8721ab3558ee10eeb5b11b",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "base.webp",
+      "sourceSha256": "d91815171cc416b3ed13ca46c67aa23b68433125bd14d4314157273e5096a72b",
+      "asset": "base.webp",
+      "sha256": "d91815171cc416b3ed13ca46c67aa23b68433125bd14d4314157273e5096a72b",
+      "dimensions": [
+        512,
+        512
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "cache.svg",
+      "sourceSha256": "81cc94ba084d7e83ed0707aded814ac36686f691aa9c4a1b9811a5ae24443d67",
+      "asset": "cache.png",
+      "sha256": "3a523e67f5bf5f52c213aed75cd3f04469c62354e46731ff1d03cf78d9d1402f",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "chryse.webp",
+      "sourceSha256": "be2492736703f72d4fdfd79601c1bdf8d4a2d588dd823569a9125b3fc76dcd8c",
+      "asset": "chryse.webp",
+      "sha256": "be2492736703f72d4fdfd79601c1bdf8d4a2d588dd823569a9125b3fc76dcd8c",
+      "dimensions": [
+        1024,
+        674
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "convoy.svg",
+      "sourceSha256": "dab4ccd05392c68805d522d9e4a735e2e7d29534f845dcf86b8e862b43333dea",
+      "asset": "convoy.png",
+      "sha256": "188016955feb8f1a819258e6d780678972d6ef789a060edcc803ddb2ba04502c",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "data.svg",
+      "sourceSha256": "223af20f36372ca40ab269d63571a33a672cf5d72d3f5332b26f04cfed83fe89",
+      "asset": "data.png",
+      "sha256": "73e03c623e81db5ea1b6821732511649327c096fc02fcbda86d1130d74ac441a",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "food.svg",
+      "sourceSha256": "0a295602f96b290922c4163e60a11fb18452fd2afdcc6c709c27225d4ee821e3",
+      "asset": "food.png",
+      "sha256": "a6d06d33b76d4413ef8ac2c70a8830784b9a2aec83090277cb125c1721da3019",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "guardian-1-ready.webp",
+      "sourceSha256": "2af0f4ce2ed7afa6408ee256731d549c9f49a7a029f2483dc2a1d31178193c90",
+      "asset": "guardian-1-ready.webp",
+      "sha256": "2af0f4ce2ed7afa6408ee256731d549c9f49a7a029f2483dc2a1d31178193c90",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "guardian-1-standby.webp",
+      "sourceSha256": "986fb5c2c773604b0a7b57595c2a96bbd154675d9dce3fea2ecbe8de7472bea3",
+      "asset": "guardian-1-standby.webp",
+      "sha256": "986fb5c2c773604b0a7b57595c2a96bbd154675d9dce3fea2ecbe8de7472bea3",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "guardian-2-ready.webp",
+      "sourceSha256": "48149eb6874b690a543ef0c05f148a4e7d986fe95ff4dc6b48fb47e4484479a5",
+      "asset": "guardian-2-ready.webp",
+      "sha256": "48149eb6874b690a543ef0c05f148a4e7d986fe95ff4dc6b48fb47e4484479a5",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "guardian-2-standby.webp",
+      "sourceSha256": "c3917396f9e0d3c01f366dc4278369e1cd52d4b0081d68f5f33085f9f3a7fe87",
+      "asset": "guardian-2-standby.webp",
+      "sha256": "c3917396f9e0d3c01f366dc4278369e1cd52d4b0081d68f5f33085f9f3a7fe87",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "guardian-3-ready.webp",
+      "sourceSha256": "4e20f4a09f5920690f698762e7e72e2e945e5367ec838545305a6ac2aa547d57",
+      "asset": "guardian-3-ready.webp",
+      "sha256": "4e20f4a09f5920690f698762e7e72e2e945e5367ec838545305a6ac2aa547d57",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "guardian-3-standby.webp",
+      "sourceSha256": "d2b3611d1ce1abe55759d157dcadcdc6dd966febcdc36e1802de253839e537e4",
+      "asset": "guardian-3-standby.webp",
+      "sha256": "d2b3611d1ce1abe55759d157dcadcdc6dd966febcdc36e1802de253839e537e4",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "habitat.svg",
+      "sourceSha256": "3a7273b0c941f7b11146b27a11bdb800b0cf632218209c546dc6b5b8dffb9fe8",
+      "asset": "habitat.png",
+      "sha256": "b0d2f3be44e94fd4077e4c35b3bdaa32f94dd8532604568fa1bb3f9463e53fe7",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "hub.svg",
+      "sourceSha256": "31dcbb8300b365c0cb2557babbdf62a5a460c550ed9196668b3fcb26bb27a37d",
+      "asset": "hub.png",
+      "sha256": "62bc7a776755aaef1a04734db3983e27990544c3e77ec76f208c5b4a0b6600b4",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "marauder.webp",
+      "sourceSha256": "70b1766e676f0b7e44038e4ad949b1e912d9de033a0193f903b46a3d604de047",
+      "asset": "marauder.webp",
+      "sha256": "70b1766e676f0b7e44038e4ad949b1e912d9de033a0193f903b46a3d604de047",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "materials.svg",
+      "sourceSha256": "3a0b2602818509085df457c8c30401b680599d1c57391b772535656a74b8330e",
+      "asset": "materials.png",
+      "sha256": "020683ada276f95f692fb56dfbbef37aff5869896aa7dc846c61ba0365f1b049",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "outpost.svg",
+      "sourceSha256": "9876a6f58fa0b22289f1a588595f5f8e2d83b26aa426a3e36ddd692c4a785561",
+      "asset": "outpost.png",
+      "sha256": "bbf775a907f47eb4a5be01df31dbdff4151601c5813cb1773eb0406b7cb0d615",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "oxygen.svg",
+      "sourceSha256": "6daccbc7cf79fa82d4d75724061665c5c5396528aed98ea508b28e984e5286f3",
+      "asset": "oxygen.png",
+      "sha256": "f6d4b20b7a97bf516e2e7b4810cb3986952d3038b9ffc30d864b6efdc4994336",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "pad.svg",
+      "sourceSha256": "1e3b511c3948b1f8143619a4a3d6db26efaef1b80a26c90d5ead479d6937b2c2",
+      "asset": "pad.png",
+      "sha256": "4b95201a38cb5b35c6a0c4f79e8b85cd32455839ceefc92472d606199e542015",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "pirate-a-helmet.svg",
+      "sourceSha256": "28b7897dbca18b69ac345dd4dbcf8c63f11d07c24ec136eecdcdea8a4456bd00",
+      "asset": "pirate-a-helmet.png",
+      "sha256": "5dae0b26abe6d19707deb8f50f955bd51746b095a0e0eee444a177b066696f1e",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "power.svg",
+      "sourceSha256": "7462a920ac6177721c02d3bf0f78a3b0adcb67ee087db652c53da49baa3c7dbd",
+      "asset": "power.png",
+      "sha256": "4ab6770a470752c7487ada4d097223619d1cb54eda9b5bb5e96e02460c17e65c",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "project-0.svg",
+      "sourceSha256": "9f093fdae4943a055aacb70ff1a95d9f19089ac3d2e5bf0e1e7abc987a7cc266",
+      "asset": "project-0.png",
+      "sha256": "5c28743be8667c1e1395e67ce68e0b0cc2b950826d839b02c25fe291a1f614ad",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "project-1.svg",
+      "sourceSha256": "c0bf03a1e990af34cc0dfeab796117406f068beaa645fd48de473d6d97323af9",
+      "asset": "project-1.png",
+      "sha256": "f0a43b402713f6e166876411d7acfed751469d778272d1c9cb93d46373a4a5fb",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "project-2.svg",
+      "sourceSha256": "cbd44929b48985239f70355dd167c11134e46507b0b0ccde57877b2c015fd1a0",
+      "asset": "project-2.png",
+      "sha256": "f40c783327b2858c178a212f3115f0a8ce0fc199141d894117a09e0070131ee6",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "project-3.svg",
+      "sourceSha256": "36ff33d2cd778625e51be8fd541905478b006ebba6ba5676168f3b6552dc6c7c",
+      "asset": "project-3.png",
+      "sha256": "284325428c53c29d2c74e6b238c81185445b97236b27ea3f0d71d6295ddfb355",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "project-4.svg",
+      "sourceSha256": "dc9ac35b98e8bf37c1fd6644feb620a29509f5066aa7f0e75aaaf17bda0aacd1",
+      "asset": "project-4.png",
+      "sha256": "c70352f2a01f8d571fa7530390b956428f8c1746a74925b651b0ec6ec805ece4",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "project-5.svg",
+      "sourceSha256": "26ca1e9023378dd406bba0acc82c87379b51bef2bbbff55ed47244ece44283cf",
+      "asset": "project-5.png",
+      "sha256": "54e9a8e249dd376d8c8fba2adc639b3e07b91d30580fe7bd2e2cfa75dc5c0c55",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "project-6.svg",
+      "sourceSha256": "c20b0fb53f9125533eb1c94daa9be9235d0fbfbf6ce7f5885cd96a5283547535",
+      "asset": "project-6.png",
+      "sha256": "8f05f9d4aad9f3d7cafc49a55bf189ac91528e62056ac9d14f51357ce7187323",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "research.svg",
+      "sourceSha256": "2b06721ce89d5d5c62a35d7587c20772e7357b9638369d0fc250f024c92a21bf",
+      "asset": "research.png",
+      "sha256": "f8dd01548852edbf6d9f340ea5c971d1d03bf0e153f679311329104c87a977fc",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "rover.svg",
+      "sourceSha256": "855a0a1d57c6fe418d007f580e2c0abf3c9d2fcdeb567aa0ea09f1584f4d2e1f",
+      "asset": "rover.png",
+      "sha256": "96271ed09832b5313d6dcb70ae36cd0f0348a88db8a836b30fe5879dceb7b69b",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "sentinel.svg",
+      "sourceSha256": "9cda040b80169278dfc238d1d7cd5312c0f4545c6b8371eb6ccc50c3d7970d50",
+      "asset": "sentinel.png",
+      "sha256": "fbf3ac9a2761e4869f1ac78c93bfc53cd3226b89f085982ab1d787964efeb90a",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "ship.svg",
+      "sourceSha256": "086d3b11274f13f13fb8d6a245fd43232aa16b4a34c9afc041458b6e05d59e96",
+      "asset": "ship.png",
+      "sha256": "dc4b9fafbb0b92c6a2877778e7a4f415227190895fa76e4a6d2863c3bbadc420",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "supply-pod.svg",
+      "sourceSha256": "0adb0ebe9dd3d409b6ec85ca4a86f8fe4f36782b27c7f20340ca4810bd7761ee",
+      "asset": "supply-pod.png",
+      "sha256": "f45a59ece8e364b5bda788de6c83d9c16052255601f78058d813f94c4867bdfb",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "trading-cargo-packages.webp",
+      "sourceSha256": "fc78d8469f9bbecc953933ed40f25b1e4a49a0b4bd505544badd0e6283479763",
+      "asset": "trading-cargo-packages.webp",
+      "sha256": "fc78d8469f9bbecc953933ed40f25b1e4a49a0b4bd505544badd0e6283479763",
+      "dimensions": [
+        512,
+        512
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "travel.svg",
+      "sourceSha256": "0852170046ef33c38f9a40132654e2c8e26750546a9fbc7834943ddaa7da45c5",
+      "asset": "travel.png",
+      "sha256": "0eaeb914a102002b7e1d51db05d566e2aed5db11653c09251b6a6a497c15c04d",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    },
+    {
+      "source": "water.svg",
+      "sourceSha256": "2b6c8ceba9bc7f46f8e8421abe48857d47d8738a75a04fb1e2422909cabae917",
+      "asset": "water.png",
+      "sha256": "2f1bc6dbc58750010d5b87ed52a9e7d78ba61b260280f5200a9bb3fe08a4259a",
+      "dimensions": [
+        256,
+        256
+      ],
+      "license": "Upstream separate asset terms and exclusions apply"
+    }
+  ]
+}

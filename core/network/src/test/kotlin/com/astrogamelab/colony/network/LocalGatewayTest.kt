@@ -1,0 +1,47 @@
+package com.astrogamelab.colony.network
+
+import com.astrogamelab.colony.protocol.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+
+/** Optional test against actual isolated upstream Workers, not a mocked API. */
+class LocalGatewayTest {
+    @Test fun nativeQrHomeAdmissionSocketAndRefresh() = runBlocking {
+        val port=System.getenv("COLONY_LOCAL_GATEWAY_PORT")
+        assumeTrue(!port.isNullOrBlank())
+        val api=SpectatorApi("http://127.0.0.1:$port/api/spectator/v1/".toHttpUrl(),"colony.example.invalid",OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build(),true)
+        val c=api.startDevice()
+        delay(5200)
+        val grant=(api.deviceStatus(c) as PairStatus.Authorized).grant
+        assertEquals(grant.name,api.home(grant.access).name)
+        val game=api.home(grant.access).watchable.first()
+        val admission=api.admit(game.id,grant.access)
+        val parser=PublicFrameReducer(game.id)
+        val socket=api.stream(game.id,0,admission.ticket,grant.access)
+        try{
+            withTimeout(15000){
+                for(event in socket.messages)when(event){
+                    is SocketEvent.Text->when(val result=parser.accept(event.data)){
+                        is FrameResult.Applied->{assertNotNull(result.state.publicSnapshot);break}
+                        is FrameResult.Reconnect->fail(result.reason)
+                        FrameResult.Unsupported->fail("Unsupported profile")
+                        else->Unit
+                    }
+                    is SocketEvent.Failed->fail("WebSocket failed: ${event.status}")
+                    else->Unit
+                }
+            }
+            assertNotNull(parser.state.publicSnapshot)
+        }finally{socket.close()}
+        api.leave(game.id,grant.access)
+        val fresh=api.refresh(grant.refresh)
+        assertEquals(grant.name,fresh.name)
+        assertEquals(grant.name,api.home(fresh.access).name)
+    }
+}

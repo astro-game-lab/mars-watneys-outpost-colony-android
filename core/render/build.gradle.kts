@@ -3,3 +3,4 @@ kotlin { jvmToolchain(21); compilerOptions { jvmTarget.set(org.jetbrains.kotlin.
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 dependencies { testImplementation(libs.junit) }
 dependencies { implementation(project(":core:protocol")) }
+sourceSets { test { resources.srcDir(project(":core:protocol").file("src/test/resources")) } }
