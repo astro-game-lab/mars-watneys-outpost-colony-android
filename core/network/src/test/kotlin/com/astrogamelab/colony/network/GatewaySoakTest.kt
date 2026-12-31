@@ -15,13 +15,14 @@ class GatewaySoakTest {
         val api=SpectatorApi("http://127.0.0.1:$port/api/spectator/v1/".toHttpUrl(),"colony.example.invalid",OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build(),true)
         val c=api.startDevice();delay(5200)
         var grant=(api.deviceStatus(c) as PairStatus.Authorized).grant
+        assertTrue("Synthetic grant must outlive the test window",grant.grantExpiresAt-System.currentTimeMillis()>120*60_000L)
         val game=api.home(grant.access).watchable.first{!it.`private`}
         val parser=PublicFrameReducer(game.id)
         val deadline=System.currentTimeMillis()+60*60_000L
         var frames=0;var dice=0;var reconnects=0;var renewals=0
         while(System.currentTimeMillis()<deadline){
             val now=System.currentTimeMillis()
-            if(grant.expiresAt-now<65_000){grant=api.refresh(grant.refresh);renewals++}
+            if(grant.expiresAt-now<65_000){grant=api.refresh(grant.refresh);renewals++;System.out.println("Credential rotation $renewals; received frames=$frames dice=$dice")}
             val admission=api.admit(game.id,grant.access)
             val socket=api.stream(game.id,parser.state.seq.coerceAtLeast(0),admission.ticket,grant.access)
             try{

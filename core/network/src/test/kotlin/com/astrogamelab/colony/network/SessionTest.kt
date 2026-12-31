@@ -42,6 +42,18 @@ class SessionTest {
         try{mgr.current();fail("Expired grant accepted")}catch(_:AuthorizationExpired){}
         assertNull(store.saved)
     }
+    @Test fun finalGrantIntervalDoesNotRotateRepeatedly()=runTest{
+        var now=950_000L
+        val finalGrant=grant(1_000_000,grantEnd=1_000_000)
+        val store=Storage(finalGrant)
+        val api=Fake(challenge,finalGrant)
+        val mgr=SessionManager(api,store,TimeSource{now},StandardTestDispatcher(testScheduler))
+        repeat(100){assertEquals(finalGrant,mgr.current())}
+        assertEquals(0,api.refreshes)
+        now=1_000_000
+        try{mgr.current();fail("Expired final grant accepted")}catch(_:AuthorizationExpired){}
+        assertNull(store.saved)
+    }
     @Test fun definitiveUnauthorizedClearsOtherwisePreserves()=runTest{
         val store=Storage(grant(110_000))
         val api=Fake(challenge,grant(800_000,'e','f'));api.denied=true

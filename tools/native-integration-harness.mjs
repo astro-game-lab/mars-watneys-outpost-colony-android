@@ -17,7 +17,7 @@ const mf=await runtime(false,0,undefined,undefined,true,auth);
 const origin=(await mf.ready).origin;
 const native=await mf.getWorker("native");
 const enc=o=>Buffer.from(JSON.stringify(o)).toString("base64url");
-const prefix=enc({alg:"RS256",kid:"test"})+"."+enc({iss:"https://test.cloudflareaccess.com",aud:["test-app"],exp:Math.floor(Date.now()/1000)+3600,email:"tester@example.invalid",sub:"test"});
+const prefix=enc({alg:"RS256",kid:"test"})+"."+enc({iss:"https://test.cloudflareaccess.com",aud:["test-app"],exp:Math.floor(Date.now()/1000)+30*24*3600,email:"tester@example.invalid",sub:"test"});
 const assertion=prefix+"."+Buffer.from(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",privateKey,new TextEncoder().encode(prefix))).toString("base64url");
 function makePlayer(){
  let cookie="";const page=crypto.randomUUID(),seatProof=crypto.randomUUID();

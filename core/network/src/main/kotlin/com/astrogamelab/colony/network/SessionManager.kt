@@ -58,7 +58,9 @@ class SessionManager(
         if(g.grantExpiresAt<=now){
             resume=g.refresh;grant=null;withContext(io){store.clear()};throw AuthorizationExpired()
         }
-        if(!forceRefresh && g.expiresAt>now+60_000)return@withLock g
+        // A short access lease can rotate, but the final grant boundary cannot be extended.
+        // Keep the valid final-interval token until expiry rather than repeatedly rotating it.
+        if(!forceRefresh && (g.expiresAt>now+60_000 || g.expiresAt==g.grantExpiresAt))return@withLock g
         try { install(api.refresh(g.refresh)) }
         catch(e:ApiFailure){
             if(e.status==401||e.status==403||e.status==404){
