@@ -1,3 +1,10 @@
+# 1.1.0-rc.1 — Prosperity spectator
+
+- Support all ten Colony 1.6.0 Prosperity scenarios for three through six players, including Canyon layers, Bridge markers, Survey Sites, Carriers, invasion Guardians, Haulers, and public scenario assets.
+- Validate the v5 public spectator contract without receiving hidden hands or private actions. Retain earlier game profiles.
+- Extend fixture qualification to 146 scenario and seat configurations.
+- Candidate pending native CI and physical-device acceptance.
+
 # 1.0.0 — Native Android spectator
 
 - Owner accepted RC3 on December 31, 2026, following testing on Google TV. Includes all RC1–RC3 features and refinements below.

@@ -154,7 +154,7 @@ class QualificationTest {
         var state by mutableStateOf<Screen>(Screen.Loading)
         compose.setContent{ColonyApp(state,tv,{},{},{},{})}
         var count=0
-        for(i in 1..6){
+        for(i in 1..9){
             // AAPT transparently expands .gz input assets and strips the extension.
             val source=runCatching{instrumentation.context.assets.open("public-fixtures-$i.json")}.getOrElse{GZIPInputStream(instrumentation.context.assets.open("public-fixtures-$i.json.gz"))}
             val cases=source.bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}
@@ -185,7 +185,7 @@ class QualificationTest {
                 count++
             }
         }
-        assertEquals(106,count)
+        assertEquals(146,count)
     }
 
 }

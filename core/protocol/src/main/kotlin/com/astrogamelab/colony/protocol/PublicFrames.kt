@@ -6,7 +6,7 @@ import kotlinx.serialization.json.*
 private val json = Json { ignoreUnknownKeys = true; explicitNulls = false; isLenient = false; coerceInputValues = false }
 private const val MAX_FRAME = 2 * 1024 * 1024
 private const val MAX_SEQ = 9_007_199_254_740_991L
-private val excluded = setOf("hand","cards","resources","basic","commodities","development","held","layout","seed","initial","log","fog","deck","deckSize","available","owed","offer","lastTrade","progressChoice","choice","effect","privateIds","targets","rewardCards","stationBag","known","pendingPort","retreat","contract","token","proof","email","memory")
+private val excluded = setOf("hand","cards","resources","basic","commodities","development","held","layout","seed","initial","log","fog","deck","deckSize","available","owed","offer","lastTrade","progressChoice","choice","effect","privateIds","targets","rewardCards","stationBag","known","pendingPort","retreat","contract","token","proof","email","memory","mySamples","pool","pools","spent","hands","deckDiscard","prosperityFlow","replacedTurn","attempted")
 private val eventFields = mapOf(
     "dice" to setOf("roll"), "award" to setOf("award"), "turn" to setOf("actor","turn"),
     "structure" to setOf("actor","kind","vertex"), "route" to setOf("actor","kind","edge"),
@@ -15,10 +15,15 @@ private val eventFields = mapOf(
     "outpostBattle" to setOf("id","die","power","lost"), "convoy" to setOf("power","safe","results"),
     "podSecured" to setOf("actor","count"), "pipelineCredit" to setOf("actor","change"),
     "pipelineComplete" to emptySet(), "encounterCleared" to setOf("actor","count"),
-    "outbreak" to setOf("deployed","cleared"), "finished" to setOf("winner","winners")
+    "outbreak" to setOf("deployed","cleared"),
+    "contamination" to setOf("actor"), "credits" to setOf("actor","change"),
+    "carrier" to setOf("actor","edge"),"invasion" to setOf("occupied"),"capture" to setOf("actor","change"),
+    "haulerUpgrade" to setOf("actor","level"),"cargoDelivery" to setOf("actor","count"), "finished" to setOf("winner","winners")
 )
 private val frontier = setOf("beyond-the-outpost","territories","into-the-unknown","across-the-barrens","lost-expedition","science-exchange","pirate-territory","great-projects","uncharted-lands","sentinel-outbreak")
 private val dominion = setOf("beyond-the-outpost","across-the-barrens","uncharted-lands","lost-expedition","science-exchange","salvage-fields","deep-frontier","dwindling-reserves","water-lifeline","forbidden-zone")
+
+private val prosperity = setOf("field-survey","canyons","trade-routes","marauder-invasion","freight","marauder-siege","economic-supremacy","badlands-cargo","territorial-trade","canyon-defense")
 
 data class EventId(val seq: Long, val index: Int)
 data class PublicEvent(val id: EventId, val type: String, val payload: JsonObject)
@@ -144,18 +149,19 @@ private fun audit(value: JsonElement, depth: Int = 0) {
 }
 private fun validate(s: PublicSnapshot) {
     val v=s.view; val c=v.config; val g=v.geometry
-    if(v.version !in 1..4 || c.rulesetVersion?.let { it != 1 } == true ||
+    if(v.version !in 1..5 || c.rulesetVersion?.let { it != 1 } == true ||
         when(c.gameType) {
             "base" -> v.version != 1 || c.scenarioId != null
             "ascendancy" -> v.version != 3 || c.scenarioId != null
             "frontier" -> c.scenarioId !in frontier || v.version != if(c.scenarioId == "sentinel-outbreak") 4 else 2
             "dominion" -> v.version != 4 || c.scenarioId !in dominion
+            "prosperity" -> v.version != 5 || c.scenarioId !in prosperity || c.mapRevision != 2026
             else -> true
         }) throw UnsupportedProfile()
     require(c.seats in 3..6 && c.mode in setOf("fixed","variable"))
     require(v.revision in 0..MAX_SEQ && v.turn>=0 && v.active in 0 until c.seats)
     require(v.actions.isEmpty() && v.players.map { it.id } == (0 until c.seats).toList())
-    require(v.players.all { p -> p.vpCards?.let { it in 0..p.points } ?: true })
+    require(v.players.all { p -> p.vpCards?.let { it in 0..(if(v.version==5) 64 else p.points) } ?: true })
     require(s.names.size==c.seats && s.names.all { it.length in 1..64 } && s.bots.distinct().size == s.bots.size && s.bots.all { it in 0 until c.seats })
     require(c.assignment?.colors?.let { it.size==c.seats && it.distinct().size==it.size && it.all { n -> n in 0..5 } } ?: true)
     require(v.tiles.map { it.id }.toSet() == g.tiles.map { it.id }.toSet() && v.tiles.size == g.tiles.size && v.tiles.size in 1..256)
@@ -168,5 +174,22 @@ private fun validate(s: PublicSnapshot) {
     require(v.roads.keys.all { it in g.edges } && v.rovers.keys.all { it in g.edges } && v.buildings.keys.all { it in g.vertices } && v.units.keys.all { it in g.vertices })
     require(v.roads.values.all { it in 0 until c.seats } && v.rovers.values.all { it in 0 until c.seats })
     require(v.buildings.values.all { it.owner == null || it.owner in 0 until c.seats } && v.units.values.all { it.owner in 0 until c.seats && it.rank in 1..3 })
+    if(v.version==5) {
+        val pg=requireNotNull(v.prosperityGeometry);val tiles=v.tiles.map{it.id}.toSet();val owners=0 until c.seats
+        require(pg.surveySites.all{it.number in 2..12 && it.edges.all{e->e in g.edges} && it.vertices.all{n->n in g.vertices}})
+        require(pg.surveyBasins.all{it.id in tiles && it.numbers.all{n->n in 2..12}})
+        require(pg.canyonPaths.all{path->path.all{it in tiles}} && pg.bridgeSites.all{it in g.edges})
+        require(pg.extraRolls.all{(t,ns)->t in tiles && ns.all{it in 2..12}})
+        require(pg.logisticsHubs.all{it in tiles} && pg.guardianPosts.all{it in tiles} && pg.occupationSites.all{it in tiles})
+        require(pg.carrierOrigins.all{it.edge in g.edges && it.from in g.vertices && it.to in g.vertices && it.hub in tiles})
+        require(pg.blockedVertices.all{it in g.vertices} && pg.facilitySites.all{(t,f)->t in tiles && f.center in g.vertices && f.spokes.all{it in g.vertices}})
+        require(v.bridges.all{(e,n)->e in pg.bridgeSites && n in owners && v.roads[e]==n})
+        v.prosperityPhase?.let{require(it.actor in owners && it.turn>=0 && it.id.matches(Regex("prosperity-[0-9]+")))}
+        v.survey?.let{require((it.contaminatedHolder==null || it.contaminatedHolder in owners) && it.winTargets.size==c.seats)}
+        v.creditStatus?.let{require(it.balances.size==c.seats && it.balances.all{n->n>=0} && it.wealth.size==c.seats)}
+        v.carriers?.let{require(it.supply>=0 && it.pieces.all{p->p.edge in g.edges && p.from in g.vertices && p.to in g.vertices})}
+        v.invasion?.let{require(it.occupation.all{(t,n)->t in tiles && n>=0} && it.captured.size==c.seats && it.captured.all{n->n>=0} && it.guardians.all{(e,u)->e in g.edges && u.owner in owners && u.rank in 1..3})}
+        v.freight?.let{require(it.haulers.map{h->h.owner}==owners.toList() && it.haulers.all{h->(h.position==null || h.position in g.vertices) && h.level in 1..5 && h.movement>=0 && h.delivered>=0} && it.obstacles.all{o->o.edge in g.edges})}
+    }
     require(s.closed==null || s.closed=="finished")
 }

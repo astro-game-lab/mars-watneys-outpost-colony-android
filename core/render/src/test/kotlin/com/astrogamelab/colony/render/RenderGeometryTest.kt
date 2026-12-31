@@ -11,7 +11,7 @@ class RenderGeometryTest {
     @Test fun exactRoutesAndCameraAcrossEveryConfiguration(){
         val refs=javaClass.getResourceAsStream("/render-reference.json")!!.bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}.associateBy{it.jsonObject["id"]!!.jsonPrimitive.content}
         var count=0
-        for(i in 1..6){
+        for(i in 1..9){
             val array=GZIPInputStream(javaClass.getResourceAsStream("/public-fixtures-$i.json.gz")!!).bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}
             for(item in array){
                 val fixture=item.jsonObject;val id=fixture["id"]!!.jsonPrimitive.content
@@ -39,6 +39,6 @@ class RenderGeometryTest {
                 count++
             }
         }
-        assertEquals(106,count)
+        assertEquals(146,count)
     }
 }

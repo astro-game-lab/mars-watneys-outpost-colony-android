@@ -1,5 +1,5 @@
 {
-  "upstream": "3cc0c99b605c81b196d05c68b517273bbb756b36",
+  "upstream": "7bdb82fcf2782f7f05b29ed4519f9599ce10ebd8",
   "fixtures": [
     {
       "id": "base-3-fixed",
@@ -946,6 +946,366 @@
       "mode": "variable",
       "sha256": "60f6c3501fd19cbe41b5712b6f53945e9d50f864b753a4a4d2b7382f87be3c1f",
       "steps": 71
+    },
+    {
+      "id": "prosperity-field-survey-3-variable",
+      "profileId": "prosperity/field-survey/3/variable/v1",
+      "version": 5,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "c1f6fae7e2b41169fdaad77b0de6105ee911724fd92a44fdae6e0d1c2b7c3e74",
+      "steps": 52
+    },
+    {
+      "id": "prosperity-field-survey-4-variable",
+      "profileId": "prosperity/field-survey/4/variable/v1",
+      "version": 5,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "ae535d0e1b25d165c661f04432cea067d65d090d3312c4de7eaca7ad60818849",
+      "steps": 60
+    },
+    {
+      "id": "prosperity-field-survey-5-variable",
+      "profileId": "prosperity/field-survey/5/variable/v1",
+      "version": 5,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "06c5b4891cc070bb1019882350f37d63907a4a22ebd22572336d2dabc4e4fe32",
+      "steps": 60
+    },
+    {
+      "id": "prosperity-field-survey-6-variable",
+      "profileId": "prosperity/field-survey/6/variable/v1",
+      "version": 5,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "3bf4fc3b5718808c9114b71f0651ff5d962abe2c613bc972761d8edb1338464b",
+      "steps": 59
+    },
+    {
+      "id": "prosperity-canyons-3-variable",
+      "profileId": "prosperity/canyons/3/variable/v1",
+      "version": 5,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "0e945a6defc3a4d2f2f7bd6115cf7ad1020c040e58163b57f5764a90519b69b8",
+      "steps": 58
+    },
+    {
+      "id": "prosperity-canyons-4-variable",
+      "profileId": "prosperity/canyons/4/variable/v1",
+      "version": 5,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "5fce5f43f49dca2ba5b4cbcf919d6cdf37d8745973c400c39dda2765ad53c277",
+      "steps": 65
+    },
+    {
+      "id": "prosperity-canyons-5-variable",
+      "profileId": "prosperity/canyons/5/variable/v1",
+      "version": 5,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "32f1c87622ccac6f41c859dd5cf52cbb0557b7b2d4f048d18d4b44adb47bcc9d",
+      "steps": 72
+    },
+    {
+      "id": "prosperity-canyons-6-variable",
+      "profileId": "prosperity/canyons/6/variable/v1",
+      "version": 5,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "825237a1ced7faa09419fe170f41d1a4ff3159234fdd8b6666baaec9976ea493",
+      "steps": 80
+    },
+    {
+      "id": "prosperity-trade-routes-3-variable",
+      "profileId": "prosperity/trade-routes/3/variable/v1",
+      "version": 5,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "30a54915fa21413b77db734910cf59bc808c805f5851282b38707e7cb91c40ee",
+      "steps": 45
+    },
+    {
+      "id": "prosperity-trade-routes-4-variable",
+      "profileId": "prosperity/trade-routes/4/variable/v1",
+      "version": 5,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "4cc43b45209dbca9acb60538e7bbe2cddced127a0d6c7a63f1954c8ecc060bd0",
+      "steps": 58
+    },
+    {
+      "id": "prosperity-trade-routes-5-variable",
+      "profileId": "prosperity/trade-routes/5/variable/v1",
+      "version": 5,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "cc479a62fc20dae1ea0b08402c15c3964f150eadfc58e50b23ffd1b0e567bd59",
+      "steps": 56
+    },
+    {
+      "id": "prosperity-trade-routes-6-variable",
+      "profileId": "prosperity/trade-routes/6/variable/v1",
+      "version": 5,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "d1637f76bf9abc98c7c5d9a1e3fcaab7194a439fbafae43084349d271169a59a",
+      "steps": 61
+    },
+    {
+      "id": "prosperity-marauder-invasion-3-variable",
+      "profileId": "prosperity/marauder-invasion/3/variable/v1",
+      "version": 5,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "3ff16f0ad9c632d9143b8028cc411c831ee4571c810178d4d22bb2f92d1a386b",
+      "steps": 59
+    },
+    {
+      "id": "prosperity-marauder-invasion-4-variable",
+      "profileId": "prosperity/marauder-invasion/4/variable/v1",
+      "version": 5,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "e03cef61b943705f2e8372c05aa12c233fe4bfb5ca2545f961f558485aa54962",
+      "steps": 63
+    },
+    {
+      "id": "prosperity-marauder-invasion-5-variable",
+      "profileId": "prosperity/marauder-invasion/5/variable/v1",
+      "version": 5,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "42981d20b736dd1bdcec5e0fcbadceee98721723a4fe1de9efbe4e0178a897a0",
+      "steps": 60
+    },
+    {
+      "id": "prosperity-marauder-invasion-6-variable",
+      "profileId": "prosperity/marauder-invasion/6/variable/v1",
+      "version": 5,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "5e949ae0dbbd5f26147100f6ae84aecf040238bb5dbc336e885ed96524e2486e",
+      "steps": 59
+    },
+    {
+      "id": "prosperity-freight-3-variable",
+      "profileId": "prosperity/freight/3/variable/v1",
+      "version": 5,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "892dbba5085fa748fad61dbf5cdfd0870750d744795a8697dff31394fdcf57ab",
+      "steps": 93
+    },
+    {
+      "id": "prosperity-freight-4-variable",
+      "profileId": "prosperity/freight/4/variable/v1",
+      "version": 5,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "4136385e6b060d3d6738ec9b4f1babdf742d01deff164b9d26393f3b87eba196",
+      "steps": 104
+    },
+    {
+      "id": "prosperity-freight-5-variable",
+      "profileId": "prosperity/freight/5/variable/v1",
+      "version": 5,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "82691dd50d37851bf62b80013c553085d87451423864d22a31c496587835b9bd",
+      "steps": 95
+    },
+    {
+      "id": "prosperity-freight-6-variable",
+      "profileId": "prosperity/freight/6/variable/v1",
+      "version": 5,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "4fafd60327033b645ef6665aa61d30ea5414c5b18ba73fab31a4f448c24a5cea",
+      "steps": 105
+    },
+    {
+      "id": "prosperity-marauder-siege-3-variable",
+      "profileId": "prosperity/marauder-siege/3/variable/v1",
+      "version": 5,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "a3eeb1e4ce7464b72be78af51448c552e637a42ad330fc133f268a90f5d37710",
+      "steps": 80
+    },
+    {
+      "id": "prosperity-marauder-siege-4-variable",
+      "profileId": "prosperity/marauder-siege/4/variable/v1",
+      "version": 5,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "3141d6e04c92eacb78d12668df161dfa6dac8c2c1f9bd880533a652d12616f8f",
+      "steps": 74
+    },
+    {
+      "id": "prosperity-marauder-siege-5-variable",
+      "profileId": "prosperity/marauder-siege/5/variable/v1",
+      "version": 5,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "255640b6f3a231e8bce53c823e3b037e642651e4bf836388113407a220edcdc8",
+      "steps": 62
+    },
+    {
+      "id": "prosperity-marauder-siege-6-variable",
+      "profileId": "prosperity/marauder-siege/6/variable/v1",
+      "version": 5,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "e42766c20b31945d49159d2879f04d8f1dbc01fe3173bb5df1412e52d362401c",
+      "steps": 76
+    },
+    {
+      "id": "prosperity-economic-supremacy-3-variable",
+      "profileId": "prosperity/economic-supremacy/3/variable/v1",
+      "version": 5,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "797ca86c3e62e47372c1b502f37be38b6f0ca032aa7ca3d6553c35e1a08519d0",
+      "steps": 103
+    },
+    {
+      "id": "prosperity-economic-supremacy-4-variable",
+      "profileId": "prosperity/economic-supremacy/4/variable/v1",
+      "version": 5,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "8b062c1a8495e71370a93849cd6ca05029f5520e64eeeb78477efa89d019abbc",
+      "steps": 106
+    },
+    {
+      "id": "prosperity-economic-supremacy-5-variable",
+      "profileId": "prosperity/economic-supremacy/5/variable/v1",
+      "version": 5,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "8153cf1ce0b357794772a1271dd8d1b0dbfb9dbcdcec3ff68e99c41aeddc4773",
+      "steps": 103
+    },
+    {
+      "id": "prosperity-economic-supremacy-6-variable",
+      "profileId": "prosperity/economic-supremacy/6/variable/v1",
+      "version": 5,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "484631ce3b266e4ef7e6da1c7454ff8a08de91f85b337b0199c0a6806ef5461f",
+      "steps": 112
+    },
+    {
+      "id": "prosperity-badlands-cargo-3-variable",
+      "profileId": "prosperity/badlands-cargo/3/variable/v1",
+      "version": 5,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "3ff6cad91ca85f76dbd6aaa2a983763a3a6f6beb1ba63face132c1627b454fe0",
+      "steps": 88
+    },
+    {
+      "id": "prosperity-badlands-cargo-4-variable",
+      "profileId": "prosperity/badlands-cargo/4/variable/v1",
+      "version": 5,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "84988cdaf4cfd6e342306b3cb18f70c1c66b954cc852da0589973434dd1820b4",
+      "steps": 96
+    },
+    {
+      "id": "prosperity-badlands-cargo-5-variable",
+      "profileId": "prosperity/badlands-cargo/5/variable/v1",
+      "version": 5,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "8361de9a00ff704d9e967d28e5aafb7bc27c430336f44467ed57342f3c0c110f",
+      "steps": 93
+    },
+    {
+      "id": "prosperity-badlands-cargo-6-variable",
+      "profileId": "prosperity/badlands-cargo/6/variable/v1",
+      "version": 5,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "bbe80bb895bb661e354cb3d2c810cf5c1161217d2cfc64ab1be293d14ae26bfb",
+      "steps": 106
+    },
+    {
+      "id": "prosperity-territorial-trade-3-variable",
+      "profileId": "prosperity/territorial-trade/3/variable/v1",
+      "version": 5,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "1f5f86df16896f09105312d182deeddcd37418c214dbdd08fefe941e3e9bd95c",
+      "steps": 53
+    },
+    {
+      "id": "prosperity-territorial-trade-4-variable",
+      "profileId": "prosperity/territorial-trade/4/variable/v1",
+      "version": 5,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "30f50b0aeb4467da160f4d14c0e06ea87fe8360742bb6d751849383d0994771a",
+      "steps": 54
+    },
+    {
+      "id": "prosperity-territorial-trade-5-variable",
+      "profileId": "prosperity/territorial-trade/5/variable/v1",
+      "version": 5,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "fe43f9619adddfeb8fe5899e83c06d99548934cec60478d1bbe5807611336c35",
+      "steps": 50
+    },
+    {
+      "id": "prosperity-territorial-trade-6-variable",
+      "profileId": "prosperity/territorial-trade/6/variable/v1",
+      "version": 5,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "4dce883d03ba19058a9695184a14e4619f2ebb01afc1de165f200258e4600b44",
+      "steps": 59
+    },
+    {
+      "id": "prosperity-canyon-defense-3-variable",
+      "profileId": "prosperity/canyon-defense/3/variable/v1",
+      "version": 5,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "399c8cf8ebde351c891f430a9597dd9dd75414fd2555b77a6ee583aa3d93a7e9",
+      "steps": 63
+    },
+    {
+      "id": "prosperity-canyon-defense-4-variable",
+      "profileId": "prosperity/canyon-defense/4/variable/v1",
+      "version": 5,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "6a5dfc874ddc1c662a9133bc762fd683de70ea1b739dbea2f31b5da27cc492d3",
+      "steps": 67
+    },
+    {
+      "id": "prosperity-canyon-defense-5-variable",
+      "profileId": "prosperity/canyon-defense/5/variable/v1",
+      "version": 5,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "9cbfcb703e85fe742838214535fd97f34a8a47cbd9d5c55eb9e82c0681325471",
+      "steps": 69
+    },
+    {
+      "id": "prosperity-canyon-defense-6-variable",
+      "profileId": "prosperity/canyon-defense/6/variable/v1",
+      "version": 5,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "e8371bf9fe7aa6d04fcd6587ebade232e2c6c41136c7d5079a8f0e992c4f40ca",
+      "steps": 79
     }
   ]
 }

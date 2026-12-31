@@ -9,16 +9,18 @@ import assert from 'node:assert/strict';
 const upstream=resolve(process.argv[2]),out=resolve(process.argv[3]);
 const revision=process.argv[4]??'3cc0c99b605c81b196d05c68b517273bbb756b36';
 const load=p=>import(pathToFileURL(resolve(upstream,p)));
-const {create,createIsolatedV4,project,step}=await load('src/rules/engine.js');
+const {create,createIsolatedV4,createIsolatedV5,project,step}=await load('src/rules/engine.js');
 const {installSpatial}=await load('src/rules/frontier.js');
 const {spatial}=await load('src/spatial.js');
-const {scenarios,v4Scenarios,options}=await load('src/profiles.js');
+const {scenarios,v4Scenarios,options,installV5}=await load('src/profiles.js');
 const {projectSpectator,publicEvents}=await load('server/spectator-projection.js');
 const {chooseBot}=await load('src/bot.js');
 const {decision,advance,emptyTurn}=await load('src/schedule.js');
 const {seeded}=await load('test/scenario.js');
 installSpatial(spatial);
-const denied=new Set(["hand","cards","resources","basic","commodities","development","held","layout","seed","initial","log","fog","deck","deckSize","available","owed","offer","lastTrade","progressChoice","choice","effect","privateIds","targets","rewardCards","stationBag","known","pendingPort","retreat","contract","token","proof","email","memory"]);
+installV5();
+const {prosperityScenarios}=await load("src/prosperity-profiles.js");
+const denied=new Set(["mySamples","pool","pools","spent","hands","prosperityFlow","hand","cards","resources","basic","commodities","development","held","layout","seed","initial","log","fog","deck","deckSize","available","owed","offer","lastTrade","progressChoice","choice","effect","privateIds","targets","rewardCards","stationBag","known","pendingPort","retreat","contract","token","proof","email","memory"]);
 function audit(view){
  function walk(value){
   if(value&&typeof value==='object')for(const [k,x] of Object.entries(value)){assert.ok(!denied.has(k),'Unexpected private key '+k);walk(x)}
@@ -32,12 +34,12 @@ function snapshot(state){const view=projectSpectator(state);audit(view);return {
 function frame(id,seq,snap,events=[],extra={}){return {protocol:1,type:'snapshot',matchId:id,seq,snapshot:snap,events,resyncRequired:false,...extra}}
 function delta(old,next){return {view:Object.fromEntries(Object.entries(next.view).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(old.view[k]))),removed:Object.keys(old.view).filter(k=>!(k in next.view))}}
 mkdirSync(out,{recursive:true});const manifest=[];const all=[];
-for(const gameType of ['base','ascendancy','frontier','dominion']){
- const specs=gameType==='base'||gameType==='ascendancy'?[null]:gameType==='frontier'?[...scenarios.map(x=>({...x,mapRevision:2025,legacy:true})),...v4Scenarios.filter(x=>x.gameType==='frontier')]:v4Scenarios.filter(x=>x.gameType==='dominion');
+for(const gameType of ['base','ascendancy','frontier','dominion','prosperity']){
+ const specs=gameType==='base'||gameType==='ascendancy'?[null]:gameType==='frontier'?[...scenarios.map(x=>({...x,mapRevision:2025,legacy:true})),...v4Scenarios.filter(x=>x.gameType==='frontier')]:gameType==='prosperity'?prosperityScenarios:v4Scenarios.filter(x=>x.gameType==='dominion');
  for(const spec of specs)for(const seats of [3,4,5,6].filter(n=>!spec?.maxSeats||n<=spec.maxSeats))for(const mode of options(gameType,seats,spec?.id)){
    const config={gameType,seats,mode,fair:true,...(gameType==='ascendancy'?{rulesetVersion:1}:{}),...(spec?{scenarioId:spec.id,mapRevision:spec.mapRevision,rulesetVersion:1}:{})};
    const rng=seeded(88+seats),botRng=seeded(72),id=[gameType,spec?.id,seats,mode].filter(x=>x!=null).join('-');
-   let s=spec&&!spec.legacy?createIsolatedV4(config,rng):create(config,rng),mem=emptyTurn();
+   let s=gameType==="prosperity"?createIsolatedV5(config,rng):spec&&!spec.legacy?createIsolatedV4(config,rng):create(config,rng),mem=emptyTurn();
    const initial=snapshot(s);
    let prior=initial, previousMid=null, mid=null, midEvents=[];
    let steps=0;
@@ -60,8 +62,8 @@ for(const gameType of ['base','ascendancy','frontier','dominion']){
    all.push(payload);
  }
 }
-assert.equal(manifest.length,106);
+assert.equal(manifest.length,146);
 const body=JSON.stringify({protocol:1,upstream:revision,fixtures:all});
 writeFileSync(resolve(out,'public-fixtures.json.gz'),gzipSync(body,{level:9,mtime:0}));writeFileSync(resolve(out,'manifest.json'),JSON.stringify({upstream:revision,fixtures:manifest},null,2)+'\n');
-for(let n=0;n<6;n++)writeFileSync(resolve(out,'public-fixtures-'+(n+1)+'.json.gz'),gzipSync(JSON.stringify(all.slice(n*18,(n+1)*18)),{level:9,mtime:0}));
+for(let n=0;n<9;n++)writeFileSync(resolve(out,'public-fixtures-'+(n+1)+'.json.gz'),gzipSync(JSON.stringify(all.slice(n*18,(n+1)*18)),{level:9,mtime:0}));
 console.log('PASS',manifest.length,'synthetic configuration fixtures',Buffer.byteLength(body),'uncompressed bytes');

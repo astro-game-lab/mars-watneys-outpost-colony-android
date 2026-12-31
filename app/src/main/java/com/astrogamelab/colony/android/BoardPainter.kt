@@ -73,6 +73,16 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                 val col=terrain[tile.resource]?.let{c(it) and 0x00ffffff or 0x80000000.toInt()}
                 poly(world.tileCorners(t),col)
             }
+            val pg=v.prosperityGeometry
+            pg?.canyonPaths?.forEach{path->
+                val points=world.canyonTrack(path)
+                points.zipWithNext().forEach{(a,b)->line(a,b,0x94684637.toInt(),11f)}
+                points.zipWithNext().forEach{(a,b)->line(a,b,0xb3b58b6e.toInt(),5f)}
+            }
+            pg?.surveySites?.forEach{site->val at=world.surveyPoint(site)
+                sprite("prosperity/survey-site.png",at,54.0);disc(at,13.0,c("#f8e5bd"),c("#40302a"),1.5f)
+                text(site.number.toString(),at+Point(0.0,4.5),16f,c("#201a18"))
+            }
             for(s in stations){
                 poly(listOf(s.a,s.tip,s.b),c("#926144"),c("#ffcc92"))
                 sprite("trading-cargo-packages.webp",s.cargo,if(s.inset)15.0 else if(world.frontier)25.0 else 36.0)
@@ -91,19 +101,39 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
             // Public resources and number discs, no hidden fog/art.
             for(t in v.tiles){
                 val p=world.tile(t.id);val infected=v.outbreak?.occupied?.get(t.id)?:0
+                val invaded=v.invasion?.occupation?.get(t.id)?:0
                 val dry=v.pipeline?.let{!it.complete&&t.id in it.dry}?:false
                 val blocked=v.pirate==t.id||v.travel==t.id
                 val art=if(t.resource=="hub")"hub.png" else resourceArt[t.resource]
-                if(t.number!=null || v.productionNumbers!=null&&art!=null)sprite(art,p,108.0,if(infected>0||dry||t.number==null)122 else 255)
+                if(t.number!=null || v.productionNumbers!=null&&art!=null)sprite(art,p,108.0,if(infected>0||invaded>=3||dry||t.number==null)122 else 255)
                 if(blocked)pirate(p,v.fleet==null&&v.travel==t.id)
                 else if(t.number!=null){
                     val number=t.number!!;val dots=6-abs(7-number);val color=if(dots==5)c("#a82216")else Color.BLACK
-                    disc(p,24.0,c("#fff1d0"),c("#362423"));text(number.toString(),p+Point(0.0,3.0),24f,color)
+                    disc(p,24.0,c(if(invaded>=3)"#8e8174" else "#fff1d0"),c("#362423"));text(number.toString(),p+Point(0.0,3.0),24f,color)
                     for(j in 0 until dots)disc(p+Point((j-(dots-1)/2.0)*7,11.0),2.4,color)
                     val roll=v.lastRoll
-                    if(roll!=null&&!roll.opening&&roll.actor==(v.primary?:v.active)&&roll.dice.sum()==number&&number!=7&&infected==0&&!dry){
+                    if(roll!=null&&!roll.opening&&roll.actor==(v.primary?:v.active)&&roll.dice.sum()==number&&number!=7&&infected==0&&invaded<3&&!dry){
                         disc(p,24.0,c("#61ffcb"),c("#083b39"),4f);text(number.toString(),p+Point(0.0,3.0),24f,color);for(j in 0 until dots)disc(p+Point((j-(dots-1)/2.0)*7,11.0),2.4,color)}
                 }
+                val facility=pg?.facilitySites?.get(t.id)?.type ?: when {
+                    pg?.logisticsHubs?.contains(t.id)==true -> "logistics"
+                    pg?.guardianPosts?.contains(t.id)==true -> "guardian-post"
+                    pg?.surveyBasins?.any{it.id==t.id}==true -> "survey-basin"
+                    else -> null
+                }
+                if(facility!=null){
+                    val names=mapOf("mine" to "Mine","foundry" to "Foundry","assembly" to "Assembly Plant","logistics" to "Logistics Hub","guardian-post" to "Guardian Post","survey-basin" to "Survey Basin")
+                    val name=names[facility]?:facility
+                    sprite("prosperity/$facility.png",p+Point(0.0,-7.0),104.0)
+                    val w=(name.length*7.1).coerceIn(66.0,120.0)
+                    poly(listOf(p+Point(-w/2,37.0),p+Point(w/2,37.0),p+Point(w/2,56.0),p+Point(-w/2,56.0)),c("#293039"),c("#d4b9a5"),1f)
+                    text(name,p+Point(0.0,51.0),13f)
+                    if(facility=="survey-basin")pg?.surveyBasins?.find{it.id==t.id}?.numbers?.let{numbers->
+                        numbers.forEachIndexed{i,n->val at=p+Point((i-(numbers.size-1)/2.0)*27,-40.0);disc(at,12.0,c("#fff1d0"),c("#362423"),1.5f);text(n.toString(),at+Point(0.0,5.0),15f,c("#221e1b"))}
+                    }
+                }
+                pg?.extraRolls?.get(t.id)?.firstOrNull()?.let{n->val at=p+Point(31.0,-26.0);disc(at,13.0,c("#fff1d0"),c("#362423"),1.5f);text(n.toString(),at+Point(0.0,5.0),16f,c("#221e1b"))}
+                if(invaded>0){val at=p+Point(42.0,-31.0);disc(at,17.0,c("#142330"),c("#c8bab0"));sprite("marauder.webp",at,27.0);val count=at+Point(13.0,13.0);disc(count,9.0,c("#172632"),c("#eac4a0"),1f);text(invaded.toString(),count+Point(0.0,4.0),12f)}
                 if(infected>0)sentinel(p,24.0,infected)
                 if(dry)line(p+Point(-18.0,18.0),p+Point(18.0,-18.0),c("#40474a"),4f)
                 v.pipeline?.let{pipe->if(t.id in pipe.sites){
@@ -125,11 +155,22 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                 val (a,b)=world.endPoints(e);line(a,b,0xbff5c199.toInt(),1.4f)
                 val p=(a+b)*.5;val owner=v.roads[e.id]?:v.rovers[e.id]
                 if(owner!=null){val color=ownerColor(v,owner);line(a,b,if(v.outbreak?.blockedRoads?.contains(e.id)==true)color and 0xffffff or 0x59000000 else color,10f)}
-                else disc(p,3.0,c("#ffdaaa"))
+                else if(!e.spoke)disc(p,3.0,c(if(pg?.bridgeSites?.contains(e.id)==true)"#4c4c4c" else "#ffdaaa"))
                 v.expedition?.rewards?.get(e.id)?.let{reward->
                     disc(p,20.0,c("#192e39"),c("#e6ae6c"),3f)
                     when{reward.kind=="point"->text("+1",p+Point(0.0,6.0),18f,c("#ffc887"));reward.kind=="card"->sprite("cache.png",p,36.0);reward.resource=="any"->text("3:1",p+Point(0.0,5.0),14f);else->sprite(resourceArt[reward.resource],p,29.0)}
                 }
+                v.bridges[e.id]?.let{id->disc(p,14.25,c("#152331"),ownerColor(v,id),3f);sprite("prosperity/bridge.png",p,27.0)}
+                if(v.carriers?.pieces?.any{it.edge==e.id}==true){
+                    disc(p,14.25,c("#28343c"),c("#e1cdb7"),3f)
+                    save();rotate((atan2(b.y-a.y,b.x-a.x)*180/PI).toFloat(),p.x.toFloat(),p.y.toFloat());sprite("prosperity/carrier.png",p,27.0);restore()
+                }
+                v.invasion?.guardians?.get(e.id)?.let{unit->
+                    disc(p,23*.82,c("#152432"),ownerColor(v,unit.owner),4f*.82f)
+                    sprite("guardian-${unit.rank}-${if(unit.ready)"ready" else "standby"}.webp",p+Point(0.0,-3*.82),34*.82)
+                    repeat(unit.rank){i->disc(p+Point((i-(unit.rank-1)/2.0)*8*.82,16*.82),2.6*.82,Color.WHITE)}
+                }
+                if(v.freight?.obstacles?.any{it.edge==e.id}==true){disc(p,14.25,c("#18232b"),c("#b9b3ad"));sprite("marauder.webp",p,26.0)}
                 if(e.id in v.rovers && owner!=null){
                     val armour=v.fleet?.lanes?.getOrNull(owner)?.armour?.any{it.toString().trim('"')==e.id}==true
                     disc(p,if(armour)16.5 else 14.25,c("#152331"),ownerColor(v,owner),if(armour)3.75f else 3f)
@@ -150,7 +191,7 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                     disc(p,23*.82,c("#152432"),ownerColor(v,unit.owner),4f*.82f)
                     sprite("guardian-${unit.rank}-${if(unit.ready)"ready" else "standby"}.webp",p+Point(0.0,-3*.82),34*.82)
                     repeat(unit.rank){i->disc(p+Point((i-(unit.rank-1)/2.0)*8*.82,16*.82),2.6*.82,Color.WHITE)}
-                }else disc(p,6.0,c("#322521"),c("#efc69a"))
+                }else if(world.graph.vertices[vertex]?.facilityCenter!=true)disc(p,6.0,c("#322521"),c("#efc69a"))
                 if(building==null)v.fleet?.lanes?.forEachIndexed{i,l->
                     if(l.beach==vertex||l.fort==vertex){
                         disc(p,23.0,c("#132231"),ownerColor(v,i),5f)
@@ -183,6 +224,12 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                 if(v.encounters?.locations?.any{it.vertex==vertex}==true){val used=building!=null||unit!=null;sentinel(if(used)p+Point(25.0,-25.0)else p,if(used)15.0 else 19.0,null)}
                 if(v.outbreak?.blockedBuildings?.contains(vertex)==true)restore()
             }
+            v.freight?.haulers?.let{haulers->haulers.forEach{h->h.position?.let{position->
+                val same=haulers.filter{it.position==position}
+                val shift=if(same.size>1)Point((same.indexOf(h)-(same.size-1)/2.0)*17,-17.0)else if(position in v.buildings)Point(22.0,-19.0)else Point(0.0,0.0)
+                val at=world.vertex(position)+shift
+                disc(at,14.25,c("#182632"),ownerColor(v,h.owner),3f);sprite("prosperity/hauler.png",at,27.0)
+            }}}
             v.geometry.frame.forEach{(key,xy)->if(xy.size==2&&(if(key=="travel")v.travel else v.pirate)=="frame")pirate(world.coord(xy[0],xy[1]*3),key=="travel")}
             v.raid?.let{r->raidPoints.getOrNull(r.position)?.let{p->disc(p,25.0,c("#152432"),c("#bcc0c5"),3f);sprite("marauder.webp",p,48.0)}}
             restore()

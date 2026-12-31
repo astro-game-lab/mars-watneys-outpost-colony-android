@@ -7,7 +7,7 @@ import org.junit.Test
 
 class PublicFramesTest {
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
-    private fun fixtures(): List<JsonObject> = (1..6).flatMap { n ->
+    private fun fixtures(): List<JsonObject> = (1..9).flatMap { n ->
         javaClass.getResourceAsStream("/public-fixtures-$n.json.gz")?.let { input ->
             GZIPInputStream(input).bufferedReader().use { json.parseToJsonElement(it.readText()).jsonArray.map { v -> v.jsonObject } }
         } ?: emptyList()
@@ -19,9 +19,9 @@ class PublicFramesTest {
         assertTrue("$label: $result",result is FrameResult.Applied)
         return result as FrameResult.Applied
     }
-    @Test fun all106PublicProfilesAndDeltas() {
+    @Test fun all146PublicProfilesAndDeltas() {
         val fs=fixtures()
-        assertEquals(106,fs.size);assertEquals(106,fs.map(::id).toSet().size)
+        assertEquals(146,fs.size);assertEquals(146,fs.map(::id).toSet().size)
         for(f in fs) {
             val reducer=PublicFrameReducer(id(f))
             // Type decode explicitly here so a fixture mismatch includes a field path.
