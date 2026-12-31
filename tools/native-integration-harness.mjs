@@ -23,7 +23,7 @@ function makePlayer(){
  let cookie="";const page=crypto.randomUUID(),seatProof=crypto.randomUUID();
  return async function player(op,body={}){
   const r=await fetch(origin+"/api/v1/"+op,{method:"POST",headers:{Origin:origin,Cookie:cookie,"Content-Type":"application/json","X-Colony":"1","X-Colony-Page":page,"X-Colony-Seat":seatProof},body:JSON.stringify(body)});
-  if(r.headers.has("set-cookie"))cookie=r.headers.get("set-cookie").split(";")[0];assert.equal(r.status,200);return r.json();
+  if(r.headers.has("set-cookie"))cookie=r.headers.get("set-cookie").split(";")[0];const out=await r.json();assert.equal(r.status,200,op+" "+JSON.stringify({error:out.error,status:out.status}));return out;
  };
 }
 async function game(privateGame,name){
@@ -41,16 +41,18 @@ async function soakRoom(){
  const {room:{id}}=await players[0]("create",{seats:3,bots:[],private:false,mode:"fixed",fair:true});
  for(const p of players.slice(1)){await p("join",{id});await p("ready",{id,ready:true})}
  await players[0]("start",{id});const initial=await players[0]("poll",{id});
- const {decision}=await import(pathToFileURL(resolve(upstream,"src/schedule.js")));
+ const {decision,advance,emptyTurn}=await import(pathToFileURL(resolve(upstream,"src/schedule.js")));
+ const {chooseBot}=await import(pathToFileURL(resolve(upstream,"src/bot.js")));
+ let memory=emptyTurn();
  let state=initial.view,seat=initial.seat,count=0,busy=false;
  const timer=setInterval(async()=>{if(busy)return;busy=true;try{
    const actor=decision(state);
    if(actor!==seat){const p=await players[actor]("poll",{id});state=p.view;seat=actor}
-   const action=state.actions.find(a=>a.type==="end")??state.actions.find(a=>a.type==="roll")??state.actions[0];
+   const action=state.phase==="action"?(state.actions.find(a=>a.type==="end")??chooseBot(state,actor,"Easy",memory)):chooseBot(state,actor,"Easy",memory);
    if(!action)throw Error("No action");
    const out=await players[actor]("command",{id,command:{version:state.version,id:"soak-"+count++,actor,revision:state.revision,action}});
-   state=out.view;seat=actor;if(count%60===0)console.log("Synthetic soak commands:",count);
- }catch{console.error("Soak command failed");process.exitCode=1;clearInterval(timer)}finally{busy=false}},5000);
+   state=out.view;seat=actor;memory=advance(memory,action);if(count%60===0)console.log("Synthetic soak commands:",count);
+ }catch(e){console.error("Soak command failed",count,seat,state?.phase,e.message);process.exitCode=1;clearInterval(timer)}finally{busy=false}},Number(process.env.SOAK_STEP_MS??5000));
  return {player:players[0],id,initial,timer};
 }
 const publicGame=soak?await soakRoom():await game(false);

@@ -36,11 +36,4 @@ adb shell getprop ro.build.version.sdk > captures/api.txt
 adb shell pm list features > captures/features.txt
 if [[ "$DEVICE" == google-tv ]]; then grep -q android.software.leanback captures/features.txt; fi
 ./gradlew --no-daemon :app:connectedDebugAndroidTest :app:assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -W -n com.astrogamelab.colony.android/.MainActivity
-sleep 2
-adb exec-out screencap -p > captures/qualification.png
-adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' > captures/activity.txt || true
-adb shell input keyevent KEYCODE_DPAD_CENTER
-sleep 1
-adb exec-out screencap -p > captures/qualification-activated.png
+# Instrumentation renders synthetic fixtures only; never create production QR challenges in public CI.
