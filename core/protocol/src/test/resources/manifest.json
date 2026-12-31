@@ -1,0 +1,951 @@
+{
+  "upstream": "3cc0c99b605c81b196d05c68b517273bbb756b36",
+  "fixtures": [
+    {
+      "id": "base-3-fixed",
+      "version": 1,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "bda54a62dffaf119423ef2431c8761189761b02d40574ae2fb1e4f53b6bbc78e",
+      "steps": 45
+    },
+    {
+      "id": "base-3-variable",
+      "version": 1,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "a5d4d62825a66e4e28643cf5b203e93deb4fbc683e791a93a69022e3523a04ab",
+      "steps": 56
+    },
+    {
+      "id": "base-4-fixed",
+      "version": 1,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "c4b31a62255d95faf02b8cd1582ca95c860cc6bd1ba35af9072456b81d49170a",
+      "steps": 45
+    },
+    {
+      "id": "base-4-variable",
+      "version": 1,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "e0dabf849f785b21edeba82be6954fd0911e8ccecb9e13308acd25b99490c284",
+      "steps": 64
+    },
+    {
+      "id": "base-5-fixed",
+      "version": 1,
+      "seats": 5,
+      "mode": "fixed",
+      "sha256": "eb908fdc3412bf32ca47a57508d6988ef18b548feb945c0cb4db53b4a6fbadb5",
+      "steps": 35
+    },
+    {
+      "id": "base-5-variable",
+      "version": 1,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "3f494cb1af03b3f1b21818b6aac33bc4a2ea90dcfd536196b187f56d4aa890aa",
+      "steps": 63
+    },
+    {
+      "id": "base-6-fixed",
+      "version": 1,
+      "seats": 6,
+      "mode": "fixed",
+      "sha256": "8ded846d8d93645474877e148c2957ed966b9a05a2fa6d10a546d96bc4053c77",
+      "steps": 37
+    },
+    {
+      "id": "base-6-variable",
+      "version": 1,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "c44ea587dcfe7eb81c9746b314b0f6d97d494f46db57ebb6200d3cced98fdb37",
+      "steps": 64
+    },
+    {
+      "id": "ascendancy-3-fixed",
+      "profileId": "ascendancy/3/fixed/v1",
+      "version": 3,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "3ae4c26cee509abe5f3e10c549ca660ec7888c40c9f0de67a41503891769819b",
+      "steps": 58
+    },
+    {
+      "id": "ascendancy-3-variable",
+      "profileId": "ascendancy/3/variable/v1",
+      "version": 3,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "d2eecbff59a3d700393194fd707fb2e586f9de57e0a46b924c45dfb139abbed1",
+      "steps": 77
+    },
+    {
+      "id": "ascendancy-4-fixed",
+      "profileId": "ascendancy/4/fixed/v1",
+      "version": 3,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "0926b08083c78bac723d34fb49467c20256adedb492b1c231cb9fc0fada11192",
+      "steps": 59
+    },
+    {
+      "id": "ascendancy-4-variable",
+      "profileId": "ascendancy/4/variable/v1",
+      "version": 3,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "0c6a34f88e5ec4b9e97d004f94445c92ceca6a86f276b2c733d6919a1b7b31c4",
+      "steps": 67
+    },
+    {
+      "id": "ascendancy-5-fixed",
+      "profileId": "ascendancy/5/fixed/v1",
+      "version": 3,
+      "seats": 5,
+      "mode": "fixed",
+      "sha256": "32c71e94c9e0c47dc446a2914489136f88d29ebae99efcf007380c18898c50c2",
+      "steps": 57
+    },
+    {
+      "id": "ascendancy-5-variable",
+      "profileId": "ascendancy/5/variable/v1",
+      "version": 3,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "033e0fea136d0707326a58f5b43a1e0c67a78a5b246c19cf63d2e7bb8a5ae369",
+      "steps": 62
+    },
+    {
+      "id": "ascendancy-6-fixed",
+      "profileId": "ascendancy/6/fixed/v1",
+      "version": 3,
+      "seats": 6,
+      "mode": "fixed",
+      "sha256": "9b739987154dddc498aaf1d3c5f957df08dc6eb7594d3feda5e40309801a5cca",
+      "steps": 66
+    },
+    {
+      "id": "ascendancy-6-variable",
+      "profileId": "ascendancy/6/variable/v1",
+      "version": 3,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "859e6058df67ece7a8799a671a34848492c74e78e4d6d666b66f8abd6a49d370",
+      "steps": 64
+    },
+    {
+      "id": "frontier-beyond-the-outpost-3-fixed",
+      "profileId": "frontier/beyond-the-outpost/3/fixed/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "6a8102293de79e96a89b50733c2d5f9f9726691d9783e8676421c00b820ffdcb",
+      "steps": 52
+    },
+    {
+      "id": "frontier-beyond-the-outpost-3-variable",
+      "profileId": "frontier/beyond-the-outpost/3/variable/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "d7fd73f762a866bd838214d78bd0ac16aad2bcf9a0151173fb0fa10354151f51",
+      "steps": 53
+    },
+    {
+      "id": "frontier-beyond-the-outpost-4-fixed",
+      "profileId": "frontier/beyond-the-outpost/4/fixed/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "ef57e0a7a9b0bfb4b05975bff516d83fd347c4be3a07d5c68c248f2290fe6b69",
+      "steps": 55
+    },
+    {
+      "id": "frontier-beyond-the-outpost-4-variable",
+      "profileId": "frontier/beyond-the-outpost/4/variable/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "19b5412b28eb6547a8e74723a795133c58055a12354409f8400cf454cfa02a1a",
+      "steps": 54
+    },
+    {
+      "id": "frontier-beyond-the-outpost-5-variable",
+      "profileId": "frontier/beyond-the-outpost/5/variable/v1",
+      "version": 2,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "31c44769f1165ae6022178ba67d386109ae31ef51cf2e7042cd4dcb4507c4d61",
+      "steps": 51
+    },
+    {
+      "id": "frontier-beyond-the-outpost-6-variable",
+      "profileId": "frontier/beyond-the-outpost/6/variable/v1",
+      "version": 2,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "d618973d0d2432cbc1b98b22cd36dec9c9a5f62b083df331ccff0481cf5ac0e0",
+      "steps": 58
+    },
+    {
+      "id": "frontier-territories-3-fixed",
+      "profileId": "frontier/territories/3/fixed/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "c6a907ee165df266db329d856fdbc0d74a589b4cbaab8f1a0419ec6cc7fbc049",
+      "steps": 51
+    },
+    {
+      "id": "frontier-territories-3-variable",
+      "profileId": "frontier/territories/3/variable/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "eb04f923517e130ead37822e1ee886b0deb00b69d94c41f488623e3dfa035455",
+      "steps": 49
+    },
+    {
+      "id": "frontier-territories-4-fixed",
+      "profileId": "frontier/territories/4/fixed/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "48ea0b7f08fd092c9fbd3a041977ac38cc298c9adb3b75da5097dd0f3ff0c409",
+      "steps": 58
+    },
+    {
+      "id": "frontier-territories-4-variable",
+      "profileId": "frontier/territories/4/variable/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "7b925f94a0f5666e1c4e7d3502dac12e220c081fbd4990069dca5b7532091a1a",
+      "steps": 57
+    },
+    {
+      "id": "frontier-territories-5-fixed",
+      "profileId": "frontier/territories/5/fixed/v1",
+      "version": 2,
+      "seats": 5,
+      "mode": "fixed",
+      "sha256": "e27ad5eb5d700b9b8526556f302c521a20abf0fb1804941ca5924999cc6ba224",
+      "steps": 54
+    },
+    {
+      "id": "frontier-territories-6-fixed",
+      "profileId": "frontier/territories/6/fixed/v1",
+      "version": 2,
+      "seats": 6,
+      "mode": "fixed",
+      "sha256": "e46813c4b4250fdae309c3ab76434685b0253d5954ed53d0f0330e7578fbaed4",
+      "steps": 58
+    },
+    {
+      "id": "frontier-into-the-unknown-3-fixed",
+      "profileId": "frontier/into-the-unknown/3/fixed/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "a9aabff9138f86c2d98efdfba6a183f03f20f39ec55d7cf852e17b102edfa490",
+      "steps": 59
+    },
+    {
+      "id": "frontier-into-the-unknown-3-variable",
+      "profileId": "frontier/into-the-unknown/3/variable/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "fcf0fee7586e88e5359265467762111817e09d481b9f40a83fdf46119ed2bea4",
+      "steps": 55
+    },
+    {
+      "id": "frontier-into-the-unknown-4-fixed",
+      "profileId": "frontier/into-the-unknown/4/fixed/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "b98279dc6026e8025ed61ef744c61fba1334c681754b9b13182b9010b6ac28d7",
+      "steps": 55
+    },
+    {
+      "id": "frontier-into-the-unknown-4-variable",
+      "profileId": "frontier/into-the-unknown/4/variable/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "3c92b5776524d905f66d6a3166b92b82e532077f2c94eb137b8d838c95129673",
+      "steps": 55
+    },
+    {
+      "id": "frontier-into-the-unknown-5-fixed",
+      "profileId": "frontier/into-the-unknown/5/fixed/v1",
+      "version": 2,
+      "seats": 5,
+      "mode": "fixed",
+      "sha256": "5fb7c52ae8882a96ee79fa570afa4250f86608aaafcb8b9735b654928df840a9",
+      "steps": 52
+    },
+    {
+      "id": "frontier-into-the-unknown-6-fixed",
+      "profileId": "frontier/into-the-unknown/6/fixed/v1",
+      "version": 2,
+      "seats": 6,
+      "mode": "fixed",
+      "sha256": "a6ce5b66ebc3e50c26779e21e539a536f7b41e7003fe44efffd563e6acd513b2",
+      "steps": 64
+    },
+    {
+      "id": "frontier-across-the-barrens-3-fixed",
+      "profileId": "frontier/across-the-barrens/3/fixed/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "b10e83731d7d25ae969e53c62ee9ca97635ff8a60c78cecff0691e82b5984ab8",
+      "steps": 51
+    },
+    {
+      "id": "frontier-across-the-barrens-3-variable",
+      "profileId": "frontier/across-the-barrens/3/variable/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "4557e493e4599d534db2712dc79deffb63aa0c1edcce1ffb6c39f5aed4a8c066",
+      "steps": 49
+    },
+    {
+      "id": "frontier-across-the-barrens-4-fixed",
+      "profileId": "frontier/across-the-barrens/4/fixed/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "6be6c4f4589e0030124f747cd07e57d719e6033472fef97396d5a710ed13ac96",
+      "steps": 55
+    },
+    {
+      "id": "frontier-across-the-barrens-4-variable",
+      "profileId": "frontier/across-the-barrens/4/variable/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "070ffd5f18433ea41e34df7ee9fade368a4401954b4b506a70bf87b257fafc96",
+      "steps": 54
+    },
+    {
+      "id": "frontier-across-the-barrens-5-fixed",
+      "profileId": "frontier/across-the-barrens/5/fixed/v1",
+      "version": 2,
+      "seats": 5,
+      "mode": "fixed",
+      "sha256": "fc06e58673dd0afde7d2f3865e290479c1815cb4450c38466ab1838471bad9c1",
+      "steps": 52
+    },
+    {
+      "id": "frontier-across-the-barrens-6-fixed",
+      "profileId": "frontier/across-the-barrens/6/fixed/v1",
+      "version": 2,
+      "seats": 6,
+      "mode": "fixed",
+      "sha256": "2e756be8643dacb98e7df6d476d6db656d40b53f0a031c6c0f94b4a5bff526b4",
+      "steps": 61
+    },
+    {
+      "id": "frontier-lost-expedition-3-fixed",
+      "profileId": "frontier/lost-expedition/3/fixed/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "d24422960e62bcad1d98bce88789221cbc7db2212f5478969fbdefc1d8b17ded",
+      "steps": 51
+    },
+    {
+      "id": "frontier-lost-expedition-3-variable",
+      "profileId": "frontier/lost-expedition/3/variable/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "d1a8efa344e4d565d07b922ce8443fba1168fb5fbd89386a95d7033dd6ca0ea4",
+      "steps": 50
+    },
+    {
+      "id": "frontier-lost-expedition-4-fixed",
+      "profileId": "frontier/lost-expedition/4/fixed/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "64e937fe069a40f900fcf196b80c10dbb8339a885866ff6a6f435fff3abf8413",
+      "steps": 59
+    },
+    {
+      "id": "frontier-lost-expedition-4-variable",
+      "profileId": "frontier/lost-expedition/4/variable/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "44e84e4b7eb9f018ba70499d4005edcb96e10c4f3f315ba3c44695b0bf5e88be",
+      "steps": 52
+    },
+    {
+      "id": "frontier-lost-expedition-5-fixed",
+      "profileId": "frontier/lost-expedition/5/fixed/v1",
+      "version": 2,
+      "seats": 5,
+      "mode": "fixed",
+      "sha256": "c56bfc12702dc93519710b1ee1e72563a35bac1a3b176b33320a0f1c4fcc011e",
+      "steps": 50
+    },
+    {
+      "id": "frontier-lost-expedition-6-fixed",
+      "profileId": "frontier/lost-expedition/6/fixed/v1",
+      "version": 2,
+      "seats": 6,
+      "mode": "fixed",
+      "sha256": "3d8b33ec53b20ffee50ae49a918bc1a90760263edd252427f690102ef3c25c90",
+      "steps": 59
+    },
+    {
+      "id": "frontier-science-exchange-3-fixed",
+      "profileId": "frontier/science-exchange/3/fixed/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "3c820e72f3d1815801ff27b9560f7e6f6e93c08040b5221d90dcb470be0f991a",
+      "steps": 59
+    },
+    {
+      "id": "frontier-science-exchange-3-variable",
+      "profileId": "frontier/science-exchange/3/variable/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "acb26fe17126f17f779d58b60ef581c9f26abda88be05c61d3a8194a2ed4bb08",
+      "steps": 57
+    },
+    {
+      "id": "frontier-science-exchange-4-fixed",
+      "profileId": "frontier/science-exchange/4/fixed/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "250a92c9a7a6e3b278b9b8a91d236ee5bf461bb8ad736b7414a0e0df9a9b8278",
+      "steps": 67
+    },
+    {
+      "id": "frontier-science-exchange-4-variable",
+      "profileId": "frontier/science-exchange/4/variable/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "d409c92d81c36b871d9c0e8a11175581aaeacf7570ea2caf856577971e7b857d",
+      "steps": 63
+    },
+    {
+      "id": "frontier-science-exchange-5-fixed",
+      "profileId": "frontier/science-exchange/5/fixed/v1",
+      "version": 2,
+      "seats": 5,
+      "mode": "fixed",
+      "sha256": "d27f424daecdeef44a6a5f7017241cf5178dd0d759f2b28f14ceb7822579dd25",
+      "steps": 67
+    },
+    {
+      "id": "frontier-science-exchange-6-fixed",
+      "profileId": "frontier/science-exchange/6/fixed/v1",
+      "version": 2,
+      "seats": 6,
+      "mode": "fixed",
+      "sha256": "60b7f38c4184d82baba7a8a5e7c54022af14b78fed85034ca22e417ea431cf64",
+      "steps": 75
+    },
+    {
+      "id": "frontier-pirate-territory-3-fixed",
+      "profileId": "frontier/pirate-territory/3/fixed/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "b0fa659d8a60c71f67c258e06afd6a5d73c5054f98869d22e35d42465b6e40ff",
+      "steps": 49
+    },
+    {
+      "id": "frontier-pirate-territory-4-fixed",
+      "profileId": "frontier/pirate-territory/4/fixed/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "892e5b20eb039b0178c6c32baffbf36771d434478a971f79c20263f9c5119ed4",
+      "steps": 62
+    },
+    {
+      "id": "frontier-pirate-territory-5-fixed",
+      "profileId": "frontier/pirate-territory/5/fixed/v1",
+      "version": 2,
+      "seats": 5,
+      "mode": "fixed",
+      "sha256": "8f8e0c85a32eec8277ef4c9f2297ca5a26d1cd8a67b31d9ad0f7fd0638d055e5",
+      "steps": 54
+    },
+    {
+      "id": "frontier-pirate-territory-6-fixed",
+      "profileId": "frontier/pirate-territory/6/fixed/v1",
+      "version": 2,
+      "seats": 6,
+      "mode": "fixed",
+      "sha256": "40e7b17ad57d45e87048be8a6cfce37c714902cd3fe3fdfa09f1d8a7e29cc85c",
+      "steps": 61
+    },
+    {
+      "id": "frontier-great-projects-3-fixed",
+      "profileId": "frontier/great-projects/3/fixed/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "7ec35ea5c645e4c310f6f021520587113ca5a2275f8e4fc401937f083ef5b72e",
+      "steps": 46
+    },
+    {
+      "id": "frontier-great-projects-3-variable",
+      "profileId": "frontier/great-projects/3/variable/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "1547f0616a68a058e559351edc478ad40ec81e7aa8003f3a6db1c230a2bc2218",
+      "steps": 51
+    },
+    {
+      "id": "frontier-great-projects-4-fixed",
+      "profileId": "frontier/great-projects/4/fixed/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "67cd0189d37ee87571e7bf74d09403b5f071580acee8e6c8c9ae18c832376677",
+      "steps": 51
+    },
+    {
+      "id": "frontier-great-projects-4-variable",
+      "profileId": "frontier/great-projects/4/variable/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "b9393378c0342d8a89aa055c629a183cbed0dea685d2f024f5b1b57e51d6cac9",
+      "steps": 51
+    },
+    {
+      "id": "frontier-great-projects-5-fixed",
+      "profileId": "frontier/great-projects/5/fixed/v1",
+      "version": 2,
+      "seats": 5,
+      "mode": "fixed",
+      "sha256": "a142135c3cbddb1b3c20be2e94e229c238eb319a4baadcfaf0b88213806a38ba",
+      "steps": 53
+    },
+    {
+      "id": "frontier-great-projects-6-fixed",
+      "profileId": "frontier/great-projects/6/fixed/v1",
+      "version": 2,
+      "seats": 6,
+      "mode": "fixed",
+      "sha256": "3c33588fbde764d3ec66083adacd9f32d2cc122c11dcfc849ba1f3ab917d096a",
+      "steps": 68
+    },
+    {
+      "id": "frontier-uncharted-lands-3-variable",
+      "profileId": "frontier/uncharted-lands/3/variable/v1",
+      "version": 2,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "ec71c521b30d4003c11776b44f8015e0c29b14fbd09c540853349dfc7205fd87",
+      "steps": 55
+    },
+    {
+      "id": "frontier-uncharted-lands-4-variable",
+      "profileId": "frontier/uncharted-lands/4/variable/v1",
+      "version": 2,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "960719e76ea19c734c9461f34e2b08d2fb4a29e7febe30609ead144c636ac079",
+      "steps": 70
+    },
+    {
+      "id": "frontier-uncharted-lands-5-variable",
+      "profileId": "frontier/uncharted-lands/5/variable/v1",
+      "version": 2,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "9b44a95023423140e77e4f0c61beb1c64d6f83c2227e39e309dbf94a2cacd2dc",
+      "steps": 76
+    },
+    {
+      "id": "frontier-uncharted-lands-6-variable",
+      "profileId": "frontier/uncharted-lands/6/variable/v1",
+      "version": 2,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "9cc87f3541aa64e635a10bf895b653c13741984f3230b7048bcf11ae477772e7",
+      "steps": 87
+    },
+    {
+      "id": "frontier-sentinel-outbreak-3-variable",
+      "profileId": "frontier/sentinel-outbreak/3/variable/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "1e2516dec7b9876f4b881b6dc20fa41ba57c817d607c74152b3c27e5911ba974",
+      "steps": 48
+    },
+    {
+      "id": "frontier-sentinel-outbreak-4-variable",
+      "profileId": "frontier/sentinel-outbreak/4/variable/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "4e7f63c0075b4a67d5eb2588933993b18be06fc7fd2cae7ea958db08963f23b6",
+      "steps": 56
+    },
+    {
+      "id": "dominion-beyond-the-outpost-3-fixed",
+      "profileId": "dominion/beyond-the-outpost/3/fixed/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "c0dc8f1ace3e867a603f015c2ce24630337566427a8e21274d90de4059978326",
+      "steps": 56
+    },
+    {
+      "id": "dominion-beyond-the-outpost-3-variable",
+      "profileId": "dominion/beyond-the-outpost/3/variable/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "3cc1f6a59f823447b035106f8e5384b440f1752f643ce7143657940517d6555d",
+      "steps": 56
+    },
+    {
+      "id": "dominion-beyond-the-outpost-4-fixed",
+      "profileId": "dominion/beyond-the-outpost/4/fixed/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "2b2fa50eb7eeb372d286181cfd8cfd1d989e4dd9f84578dcee7b6bfc022cce47",
+      "steps": 63
+    },
+    {
+      "id": "dominion-beyond-the-outpost-4-variable",
+      "profileId": "dominion/beyond-the-outpost/4/variable/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "3f11561062e1345f485f8862e14edd3eea41b3684d4b603f77655b5bbbe43143",
+      "steps": 55
+    },
+    {
+      "id": "dominion-beyond-the-outpost-5-variable",
+      "profileId": "dominion/beyond-the-outpost/5/variable/v1",
+      "version": 4,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "5fd8acccc87a0332df403adfb69d560bad15f217e732551e96b5c418fe357cc6",
+      "steps": 50
+    },
+    {
+      "id": "dominion-beyond-the-outpost-6-variable",
+      "profileId": "dominion/beyond-the-outpost/6/variable/v1",
+      "version": 4,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "5531310e0ed57609c5bd496adf40f7b7089a407e251c6e84e35ac98d9b79fa28",
+      "steps": 64
+    },
+    {
+      "id": "dominion-across-the-barrens-3-fixed",
+      "profileId": "dominion/across-the-barrens/3/fixed/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "fdfa3cb28ad620d1e5f0d5a89fa97ac44f8799d91260027c0cc202195c64c457",
+      "steps": 53
+    },
+    {
+      "id": "dominion-across-the-barrens-3-variable",
+      "profileId": "dominion/across-the-barrens/3/variable/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "087986045f5de1323baddb050ec157b2b860ec012b01f2c65492689f6299cccd",
+      "steps": 57
+    },
+    {
+      "id": "dominion-across-the-barrens-4-fixed",
+      "profileId": "dominion/across-the-barrens/4/fixed/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "74af79bd2f1cb82f13aca48e65d022a8b289b7cfd0485446c28b17846468cfbc",
+      "steps": 58
+    },
+    {
+      "id": "dominion-across-the-barrens-4-variable",
+      "profileId": "dominion/across-the-barrens/4/variable/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "10a6c8c52a301586486263b36ebc78e289b2620a3f11e3aefcaf535a7d303cba",
+      "steps": 65
+    },
+    {
+      "id": "dominion-across-the-barrens-5-fixed",
+      "profileId": "dominion/across-the-barrens/5/fixed/v1",
+      "version": 4,
+      "seats": 5,
+      "mode": "fixed",
+      "sha256": "ae925f08045f489ca4316adf9c6afd2020239516f0c3497610519f4d9992ee71",
+      "steps": 49
+    },
+    {
+      "id": "dominion-across-the-barrens-6-fixed",
+      "profileId": "dominion/across-the-barrens/6/fixed/v1",
+      "version": 4,
+      "seats": 6,
+      "mode": "fixed",
+      "sha256": "965a6be55ba7a973ec31a14530b7ee3efaf1f23c5373ab0a9d932a875ae3ff44",
+      "steps": 65
+    },
+    {
+      "id": "dominion-uncharted-lands-3-variable",
+      "profileId": "dominion/uncharted-lands/3/variable/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "5b2ffc68141cf299902b4bec6e5bc38abbd4838b761842c85cd65d5d1e3e1f0c",
+      "steps": 67
+    },
+    {
+      "id": "dominion-uncharted-lands-4-variable",
+      "profileId": "dominion/uncharted-lands/4/variable/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "e43ba44f189b471f02b7a4171c326a943f76873808cb255a1d92ab90bf48ebfd",
+      "steps": 70
+    },
+    {
+      "id": "dominion-uncharted-lands-5-variable",
+      "profileId": "dominion/uncharted-lands/5/variable/v1",
+      "version": 4,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "00848b05a99f927c1de1b06391391bbfebe69c8d87e2de4d64966d20f363d87c",
+      "steps": 74
+    },
+    {
+      "id": "dominion-uncharted-lands-6-variable",
+      "profileId": "dominion/uncharted-lands/6/variable/v1",
+      "version": 4,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "f539e4162c2259d419be7e9f8839c995ce2956f5cdcf15697b4b439e333927d8",
+      "steps": 83
+    },
+    {
+      "id": "dominion-lost-expedition-3-fixed",
+      "profileId": "dominion/lost-expedition/3/fixed/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "640bad5818adc71838a481135d5ca63983e72662b26b45a9c0cbfeb28a35b858",
+      "steps": 56
+    },
+    {
+      "id": "dominion-lost-expedition-3-variable",
+      "profileId": "dominion/lost-expedition/3/variable/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "be743737d2637c12a7b567f1735dd7bdf2e1031cd44325b0cc8784a40f8116f9",
+      "steps": 58
+    },
+    {
+      "id": "dominion-lost-expedition-4-fixed",
+      "profileId": "dominion/lost-expedition/4/fixed/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "562ab64c457395cbf3f0d828c9e26c05ba3aead05960f315f2682b88bb344ca8",
+      "steps": 60
+    },
+    {
+      "id": "dominion-lost-expedition-4-variable",
+      "profileId": "dominion/lost-expedition/4/variable/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "9ac9a1950c5fa5ef724b0b6f039fb88791124d01c54ea40442f9b2fb1d2d292d",
+      "steps": 58
+    },
+    {
+      "id": "dominion-lost-expedition-5-fixed",
+      "profileId": "dominion/lost-expedition/5/fixed/v1",
+      "version": 4,
+      "seats": 5,
+      "mode": "fixed",
+      "sha256": "86c75bc87ec7370ae8b2740a2c18103c4624dbd34592d2851385329ebae555a2",
+      "steps": 51
+    },
+    {
+      "id": "dominion-lost-expedition-6-fixed",
+      "profileId": "dominion/lost-expedition/6/fixed/v1",
+      "version": 4,
+      "seats": 6,
+      "mode": "fixed",
+      "sha256": "3a3cb21159dd9631a8ffe20b7267f369544a4d9f7aa3066470af5bcde32a7d68",
+      "steps": 68
+    },
+    {
+      "id": "dominion-science-exchange-3-fixed",
+      "profileId": "dominion/science-exchange/3/fixed/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "fixed",
+      "sha256": "3daf9fbc03eb7162a4caee7d0a03b8290c85f89e8fdbfc87c09d66edc22da92a",
+      "steps": 62
+    },
+    {
+      "id": "dominion-science-exchange-3-variable",
+      "profileId": "dominion/science-exchange/3/variable/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "6eccc363e8232684fb443d6cdc2bf1ed2cb15df98551710c559f08129e9c2d1a",
+      "steps": 67
+    },
+    {
+      "id": "dominion-science-exchange-4-fixed",
+      "profileId": "dominion/science-exchange/4/fixed/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "fixed",
+      "sha256": "891391d89a3ad7244d1f8ba2f5ae43bb0e3b53b5422bf7a5ab7ad1c3a906a8e8",
+      "steps": 72
+    },
+    {
+      "id": "dominion-science-exchange-4-variable",
+      "profileId": "dominion/science-exchange/4/variable/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "53b8a947b4499a1015e8634f03fb52a1fd0b9e19242ca88ebc7c222063ca5e68",
+      "steps": 68
+    },
+    {
+      "id": "dominion-science-exchange-5-fixed",
+      "profileId": "dominion/science-exchange/5/fixed/v1",
+      "version": 4,
+      "seats": 5,
+      "mode": "fixed",
+      "sha256": "5cc6e8d3e84077c540bd1af60d82a3ec09e454c8d24f537dbbc47f52178d3181",
+      "steps": 63
+    },
+    {
+      "id": "dominion-science-exchange-6-fixed",
+      "profileId": "dominion/science-exchange/6/fixed/v1",
+      "version": 4,
+      "seats": 6,
+      "mode": "fixed",
+      "sha256": "88c29d00cbb8cb2531fd766ed636e16c7f1de32b0d7befd8936b333ed1935f2b",
+      "steps": 84
+    },
+    {
+      "id": "dominion-salvage-fields-3-variable",
+      "profileId": "dominion/salvage-fields/3/variable/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "c0aca3f91925b1f203aa969c2a5bba6a141ab02c1c6e2dbc0b0907f25ea3bb8e",
+      "steps": 67
+    },
+    {
+      "id": "dominion-salvage-fields-4-variable",
+      "profileId": "dominion/salvage-fields/4/variable/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "6ee4c3d9ed54ee0b4b41cf8efbb4a1368f8f08fcb0718fc16a18f1029ae18268",
+      "steps": 60
+    },
+    {
+      "id": "dominion-deep-frontier-3-variable",
+      "profileId": "dominion/deep-frontier/3/variable/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "97ebcea0e0f25f9023cb64dcee19ca9d44df7cd7f9ab1a103ce44079f39cfee2",
+      "steps": 61
+    },
+    {
+      "id": "dominion-deep-frontier-4-variable",
+      "profileId": "dominion/deep-frontier/4/variable/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "a623f0784637ab56e446a5b4e51de41debabcc9b147e2cf76a3d1a2363b7fcfd",
+      "steps": 61
+    },
+    {
+      "id": "dominion-dwindling-reserves-3-variable",
+      "profileId": "dominion/dwindling-reserves/3/variable/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "4d6b9a2f6fca169d3cb8f96e735d2ccc837fa43a935ef3eac94d539e4ce907bf",
+      "steps": 54
+    },
+    {
+      "id": "dominion-dwindling-reserves-4-variable",
+      "profileId": "dominion/dwindling-reserves/4/variable/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "3dac18ec10539f659763f9a954693162cf5a0c9869a9ddcf2bb173c54359758f",
+      "steps": 66
+    },
+    {
+      "id": "dominion-water-lifeline-3-variable",
+      "profileId": "dominion/water-lifeline/3/variable/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "ad94a9c958f045f5198560bf68e8e95eba7f4af045e563a501925b497ccd469b",
+      "steps": 62
+    },
+    {
+      "id": "dominion-water-lifeline-4-variable",
+      "profileId": "dominion/water-lifeline/4/variable/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "4c7ae1201653da75d8e543604dcb9aa57771c90f5367d490bfc41b799b05ab01",
+      "steps": 70
+    },
+    {
+      "id": "dominion-forbidden-zone-3-variable",
+      "profileId": "dominion/forbidden-zone/3/variable/v1",
+      "version": 4,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "4810a13bc65e11dc1ee0bc1b2728a9f7958c857e1039e72780bf08b990528cc1",
+      "steps": 63
+    },
+    {
+      "id": "dominion-forbidden-zone-4-variable",
+      "profileId": "dominion/forbidden-zone/4/variable/v1",
+      "version": 4,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "60f6c3501fd19cbe41b5712b6f53945e9d50f864b753a4a4d2b7382f87be3c1f",
+      "steps": 71
+    }
+  ]
+}

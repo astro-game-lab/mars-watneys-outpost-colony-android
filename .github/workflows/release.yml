@@ -1,0 +1,100 @@
+name: Publish signed Android release
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full qualified main commit SHA
+        required: true
+        type: string
+      apk_sha256:
+        description: SHA-256 of the offline-signed APK attached to the draft
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: android-stable-release
+  cancel-in-progress: false
+env:
+  EXPECTED_SHA: ${{ inputs.sha }}
+  APK_SHA256: ${{ inputs.apk_sha256 }}
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.repository_id == '1518842101' && github.event.repository.visibility == 'public' && inputs.sha == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 scripts/release_gate.py
+          [[ "$APK_SHA256" =~ ^[0-9a-f]{64}$ ]]
+        env:
+          GH_TOKEN: ${{ github.token }}
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.repository_id == '1518842101' && github.event.repository.visibility == 'public'
+    environment: android-release
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Android SDK
+        run: bash scripts/ci-sdk.sh
+      - name: Verify signed draft asset and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          [[ "$APK_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          run_id=$(python3 scripts/release_gate.py)
+          version=$(sed -nE 's/^[[:space:]]*versionName = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' app/build.gradle.kts)
+          code=$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)$/\1/p' app/build.gradle.kts)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$code" =~ ^[0-9]+$ ]]
+          tag="v$version"
+          name="colony-$version.apk"
+          api="repos/$GITHUB_REPOSITORY"
+          mkdir -p qualified signed
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name unsigned-release --dir qualified
+          test -f qualified/app-release-unsigned.apk
+          draft=$(gh api --paginate "$api/releases?per_page=100" | jq -es --arg tag "$tag" --arg sha "$EXPECTED_SHA" '[.[][] | select(.tag_name==$tag and .draft==true and .prerelease==false and (.target_commitish=="main" or .target_commitish==$sha))] | if length==1 then .[0] else error("need exactly one stable draft for qualified main") end')
+          rid=$(jq -er '.id' <<< "$draft")
+          aid=$(jq -er --arg name "$name" '.assets | if length==1 and .[0].name==$name and .[0].state=="uploaded" then .[0].id else error("expected exactly the signed APK asset") end' <<< "$draft")
+          gh api -H "Accept: application/octet-stream" "$api/releases/assets/$aid" > "signed/$name"
+          printf '%s  %s\n' "$APK_SHA256" "$name" > signed/SHA256SUMS
+          (cd signed && sha256sum -c SHA256SUMS)
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "signed/$name" > signature.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 13c9de8731fc4573e4915cb657e6d425dadca6ddef42d38cc817e48e602aefa8' signature.txt
+          grep -Fx 'Number of signers: 1' signature.txt
+          grep -Fx 'Verified using v3 scheme (APK Signature Scheme v3): true' signature.txt
+          "$tools/zipalign" -c -P 16 4 "signed/$name"
+          "$tools/aapt" dump badging "signed/$name" > badging.txt
+          grep -F "package: name='com.astrogamelab.colony.android' versionCode='$code' versionName='$version'" badging.txt
+          python3 scripts/verify_release_apk.py qualified/app-release-unsigned.apk "signed/$name"
+          python3 scripts/release_gate.py >/dev/null
+          # Reserve the tag only after all checks; never move an existing tag.
+          if ref=$(gh api "$api/git/ref/tags/$tag" 2>/dev/null); then
+            test "$(jq -r '.object.sha' <<< "$ref")" = "$EXPECTED_SHA"
+          else
+            gh api --method POST "$api/git/refs" -f ref="refs/tags/$tag" -f sha="$EXPECTED_SHA" --silent
+          fi
+          gh release upload "$tag" signed/SHA256SUMS --repo "$GITHUB_REPOSITORY"
+          test "$(gh api "$api/git/ref/tags/$tag" --jq .object.sha)" = "$EXPECTED_SHA"
+          current=$(gh api "$api/releases/$rid")
+          jq -e --arg tag "$tag" --arg name "$name" --argjson aid "$aid" '.draft == true and .tag_name == $tag and (.assets | length == 2) and (.assets | any(.id == $aid and .name == $name and .state == "uploaded")) and (.assets | any(.name == "SHA256SUMS" and .state == "uploaded"))' <<< "$current"
+          python3 scripts/release_gate.py >/dev/null
+          # Publish the same draft, never a replacement release.
+          gh api --method PATCH "$api/releases/$rid" -F draft=false --jq '.html_url'

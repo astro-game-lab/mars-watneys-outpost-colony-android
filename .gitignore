@@ -1,0 +1,17 @@
+.gradle/
+.idea/
+**/build/
+local.properties
+*.iml
+*.jks
+*.keystore
+*.apk
+*.aab
+*.log
+captures/
+
+# Synthetic public test fixtures are re-generated from immutable upstream commit
+core/protocol/src/test/resources/public-fixtures-*.json.gz
+core/render/src/test/resources/render-reference.json
+.kotlin/
+release/

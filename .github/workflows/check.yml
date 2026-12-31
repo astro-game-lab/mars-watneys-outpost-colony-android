@@ -1,0 +1,147 @@
+name: Android qualification
+on:
+  push:
+    branches: [main, 'stage*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.repository_id == '1518842101' && github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install SDK platform
+        run: bash scripts/ci-sdk.sh
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Generate public contract fixtures from pinned upstream
+        run: bash scripts/generate-fixtures.sh
+      - name: Verify release gate
+        run: python3 -B scripts/test_release_gate.py
+      - name: Compile, unit tests and lint
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:lintDebug test
+      - name: Upload unsigned release for offline signing
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: unsigned-release
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Native gateway integration
+        run: bash scripts/check-native-integration.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: build-evidence
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/reports/lint-results-debug.*
+            **/build/test-results/**/*.xml
+          retention-days: 7
+  emulator:
+    if: github.repository_id == '1518842101' && github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: google-tv
+            image: 'system-images;android-36;google-tv;x86_64'
+            profile: tv_1080p
+            size: '1920x1080'
+            density: '240'
+          - device: tablet
+            image: 'system-images;android-35;google_apis;x86_64'
+            profile: pixel_tablet
+            size: '2560x1600'
+            density: '320'
+          - device: phone
+            image: 'system-images;android-35;google_apis;x86_64'
+            profile: pixel_6
+            size: '1080x2400'
+            density: '420'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Enable Android virtualization
+        run: |
+          sudo modprobe kvm_intel || sudo modprobe kvm_amd || true
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          mkdir -p "$RUNNER_TEMP/colony-avds" "$RUNNER_TEMP/colony-android-home"
+          echo "ANDROID_AVD_HOME=$RUNNER_TEMP/colony-avds" >> "$GITHUB_ENV"
+          echo "ANDROID_USER_HOME=$RUNNER_TEMP/colony-android-home" >> "$GITHUB_ENV"
+      - name: Set up emulator
+        env:
+          IMAGE: ${{ matrix.image }}
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          bash scripts/ci-sdk.sh 'emulator' "$IMAGE"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Generate public contract fixtures
+        run: bash scripts/generate-fixtures.sh
+      - name: Create AVD
+        env:
+          IMAGE: ${{ matrix.image }}
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          # Check acceleration after the SDK is installed, not before device initialization.
+          emulator -accel-check
+          echo 'EMULATOR_ACCEL=on' >> "$GITHUB_ENV"
+          printf 'no\n' | avdmanager create avd -f -n colony-ci -p "$ANDROID_AVD_HOME/colony-ci.avd" -k "$IMAGE" --device "$PROFILE"
+          test -f "$ANDROID_AVD_HOME/colony-ci.ini"
+          test -f "$ANDROID_AVD_HOME/colony-ci.avd/config.ini"
+          emulator -list-avds | grep -Fx colony-ci
+      - name: Boot AVD and qualify
+        env:
+          DEVICE: ${{ matrix.device }}
+          SIZE: ${{ matrix.size }}
+          DENSITY: ${{ matrix.density }}
+        run: bash scripts/emulator-qualify.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-${{ matrix.device }}-evidence
+          path: |
+            captures/
+            app/build/outputs/androidTest-results/
+            app/build/outputs/connected_android_test_additional_output/
+            app/build/reports/androidTests/
+          retention-days: 7
+  qualification:
+    name: Android qualification gate
+    if: always() && github.repository_id == '1518842101' && github.event.repository.visibility == 'public'
+    needs: [build, emulator]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require all build and device checks
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          EMULATOR_RESULT: ${{ needs.emulator.result }}
+        run: |
+          test "$BUILD_RESULT" = success
+          test "$EMULATOR_RESULT" = success

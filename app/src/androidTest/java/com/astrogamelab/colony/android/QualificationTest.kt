@@ -1,0 +1,191 @@
+package com.astrogamelab.colony.android
+
+import android.content.pm.PackageManager
+import androidx.compose.runtime.*
+import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.graphics.asAndroidBitmap
+import android.graphics.Bitmap
+import java.io.File
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
+import com.astrogamelab.colony.protocol.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.*
+import java.util.zip.GZIPInputStream
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.Assert.*
+
+@RunWith(AndroidJUnit4::class)
+class QualificationTest {
+    @get:Rule val compose=createAndroidComposeRule<FixtureActivity>()
+    private val instrumentation=InstrumentationRegistry.getInstrumentation()
+    private val tv=instrumentation.targetContext.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    private fun capture(name:String){
+        val dir=InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
+            ?:instrumentation.targetContext.externalMediaDirs.firstOrNull()
+            ?:requireNotNull(instrumentation.targetContext.getExternalFilesDir("qa"))
+        dir.mkdirs()
+        val img=compose.onRoot().captureToImage().asAndroidBitmap()
+        File(dir,"$name.png").outputStream().use{img.compress(Bitmap.CompressFormat.PNG,100,it)}
+    }
+    @Test fun nativeAuthorizationAndHome(){
+        var state by mutableStateOf<Screen>(Screen.Authorize(DeviceChallenge("12345678","a".repeat(64),600,5,"https://colony-tv-auth.astrogamelab.workers.dev/api/spectator/v1/device/pair","https://colony-tv-auth.astrogamelab.workers.dev/api/spectator/v1/device/pair?code=12345678&proof="+"b".repeat(64)),600))
+        var watched:String?=null
+        val game=WatchGame("synthetic", "Atlas472", GameConfig(3,"fixed"),live=true)
+        compose.setContent{ColonyApp(state,tv,{watched=it},{},{},{})}
+        compose.onNodeWithText("Authorize this device").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Scan to authorize Colony").assertIsDisplayed()
+        capture("authorization")
+        compose.runOnIdle{state=Screen.Home(HomeState("Nova123",
+            listOf(game,WatchGame("game2","Rover163",GameConfig(3,"variable",gameType="frontier",scenarioId="into-the-unknown")),WatchGame("game3","Dust516",GameConfig(4,"fixed")),WatchGame("game4","Vega381",GameConfig(4,"variable",gameType="ascendancy"),`private`=true)),
+            listOf(game.copy(id="invite",`private`=true,inviter="Atlas472"),game.copy(id="invite2",inviter="Rover163"),game.copy(id="invite3",inviter="Dust516"))))}
+        compose.onNodeWithText("Multiplayer games").assertIsDisplayed()
+        capture("home")
+        compose.onNodeWithText("1 of 3").assertIsDisplayed()
+        compose.onNodeWithText("›").performClick()
+        compose.onNodeWithText("2 of 3").assertIsDisplayed()
+        compose.onNodeWithText("‹").performClick()
+        compose.onNodeWithText("Accept").performClick()
+        compose.runOnIdle{assertEquals("invite",watched)}
+        if(tv){
+            compose.onNodeWithText("Atlas472").performSemanticsAction(SemanticsActions.RequestFocus)
+            UiDevice.getInstance(instrumentation).pressDPadCenter()
+        }else compose.onNodeWithText("Atlas472").performClick()
+        compose.waitUntil(5000){watched=="synthetic"}
+        compose.runOnIdle{assertEquals("synthetic",watched)}
+    }
+    @Test fun nativeGameAndControls(){
+        val snapshot=instrumentation.context.assets.open("base-snapshot.json").bufferedReader().use{Json{ignoreUnknownKeys=true}.decodeFromString<PublicSnapshot>(it.readText())}
+        var left=false
+        val frame=FrameState("fixture",3,snapshot,lastDice=snapshot.view.lastRoll)
+        compose.setContent{ColonyApp(Screen.Watching("fixture","Nova123",frame),tv,{},{},{left=true},{})}
+        compose.onNodeWithTag("zoom-out").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("zoom-in").assertIsEnabled().performClick()
+        compose.onNodeWithText("Nova123").assertIsDisplayed()
+        if(tv){
+            compose.onNodeWithTag("pan").performClick()
+            val remote=UiDevice.getInstance(instrumentation)
+            remote.pressDPadRight();remote.pressBack()
+        }
+        // RC2: actual emulator screenshots and geometry checks of the web-style top panels.
+        val title=compose.onNodeWithTag("game-title")
+        title.assertIsDisplayed()
+        val player=compose.onNodeWithTag("player-0").assertIsDisplayed()
+        val playerBounds=player.fetchSemanticsNode().boundsInRoot
+        if(tv)assertTrue(title.fetchSemanticsNode().boundsInRoot.height >
+            compose.onNodeWithText(snapshot.names[0],useUnmergedTree=true).fetchSemanticsNode().boundsInRoot.height)
+        capture("rc2-title")
+        compose.onNodeWithTag("menu").performClick()
+        val menuPanel=compose.onNodeWithTag("menu-panel").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val root=compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val status=compose.onNodeWithTag("state-panel").fetchSemanticsNode().boundsInRoot
+        assertEquals(root.width,menuPanel.width,1f)
+        assertEquals(menuPanel.bottom,status.top,1f)
+        compose.onNodeWithContentDescription("Leave game").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Hide Building costs").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Hide Mission").assertIsDisplayed()
+        compose.onNodeWithText("Hide Building costs").assertDoesNotExist()
+        capture("rc2-menu")
+        compose.onNodeWithContentDescription("Hide Building costs").performClick()
+        compose.onNodeWithTag("menu-panel").assertDoesNotExist()
+        compose.onNodeWithTag("menu").performClick()
+        compose.onNodeWithContentDescription("Show Building costs").performClick()
+        compose.onNodeWithTag("menu-panel").assertDoesNotExist()
+        player.performClick()
+        val close=compose.onNodeWithContentDescription("Close player information").assertIsDisplayed()
+        val selectedPanel=compose.onNodeWithTag("state-panel").fetchSemanticsNode().boundsInRoot
+        val closeBounds=close.fetchSemanticsNode().boundsInRoot
+        assertTrue(closeBounds.top>selectedPanel.top)
+        assertTrue(closeBounds.bottom<selectedPanel.bottom)
+        assertEquals(closeBounds.width,closeBounds.height,1f)
+        assertEquals(playerBounds,player.fetchSemanticsNode().boundsInRoot)
+        capture("rc2-player-information")
+        close.performClick()
+        compose.onNodeWithContentDescription("Close player information").assertDoesNotExist()
+        compose.onNodeWithTag("menu").performClick()
+        compose.onNodeWithContentDescription("Leave game").performClick()
+        compose.onNodeWithText("Stop watching this game?").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").assertIsDisplayed()
+        capture("rc2-leave-confirmation")
+        compose.onNodeWithContentDescription("Leave game").performClick()
+        compose.runOnIdle{assertTrue(left)}
+    }
+    @Test fun publicVpAndFinishModalExitsPan(){
+        val raw=instrumentation.context.assets.open("base-snapshot.json").bufferedReader().use{Json{ignoreUnknownKeys=true}.decodeFromString<PublicSnapshot>(it.readText())}
+        val players=raw.view.players.map{if(it.id==0)it.copy(points=9,vpCards=3) else it.copy(vpCards=0)}
+        val start=raw.copy(view=raw.view.copy(players=players,phase="action",winner=null))
+        fun watching(s:PublicSnapshot,seq:Long)=Screen.Watching("vp-final","Nova123",FrameState("vp-final",seq,s,lastDice=s.view.lastRoll))
+        var state by mutableStateOf<Screen>(watching(start,3))
+        var left by mutableStateOf(false)
+        compose.setContent{ColonyApp(state,tv,{},{},{left=true},{})}
+        compose.onNodeWithTag("player-0").assertIsDisplayed()
+        compose.onNodeWithTag("player-0").performClick()
+        compose.onNodeWithText("9 VP",substring=true).assertIsDisplayed()
+        compose.onNodeWithText("3 VP cards",substring=true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Close player information").performClick()
+        if(tv){
+            compose.onNodeWithTag("pan").performClick()
+            compose.onNodeWithText("Pan map · Back to exit").assertIsDisplayed()
+            UiDevice.getInstance(instrumentation).pressDPadRight()
+        }
+        val end=start.copy(view=start.view.copy(phase="finished",winner=0,
+            players=players.map{if(it.id==0)it.copy(points=10,vpCards=4)else it}))
+        compose.runOnIdle{state=watching(end,4)}
+        compose.onNodeWithTag("finished-dialog").assertIsDisplayed()
+        compose.onNodeWithText(start.names[0]+" won").assertIsDisplayed()
+        compose.onNodeWithText("Pan map · Back to exit").assertDoesNotExist()
+        val leave=compose.onNodeWithTag("finished-leave").assertIsDisplayed()
+        if(tv){
+            leave.assertIsFocused()
+            val remote=UiDevice.getInstance(instrumentation)
+            remote.pressDPadRight()
+            leave.assertIsFocused()
+            remote.pressDPadCenter()
+        }else leave.performClick()
+        compose.waitUntil(5000){left}
+    }
+    @Test fun opensAllPublicConfigurations(){
+        val json=Json{ignoreUnknownKeys=true}
+        var state by mutableStateOf<Screen>(Screen.Loading)
+        compose.setContent{ColonyApp(state,tv,{},{},{},{})}
+        var count=0
+        for(i in 1..6){
+            // AAPT transparently expands .gz input assets and strips the extension.
+            val source=runCatching{instrumentation.context.assets.open("public-fixtures-$i.json")}.getOrElse{GZIPInputStream(instrumentation.context.assets.open("public-fixtures-$i.json.gz"))}
+            val cases=source.bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}
+            for(case in cases){
+                val fixture=case.jsonObject
+                val id=fixture["id"]!!.jsonPrimitive.content
+                val snap=json.decodeFromJsonElement<PublicSnapshot>(fixture["expected"]!!)
+                compose.runOnIdle{state=Screen.Watching(id,"Nova123",FrameState(id,3,snap,lastDice=snap.view.lastRoll))}
+                compose.waitForIdle()
+                compose.onNodeWithTag("zoom-out").assertIsDisplayed()
+                val representative=id in setOf("base-4-fixed","ascendancy-4-fixed")||id.startsWith("dominion-deep-frontier-4-")||id=="frontier-sentinel-outbreak-4-fixed"
+                if(representative)capture("$id-zoom-in")
+                if(id=="ascendancy-4-fixed"){
+                    compose.onNodeWithTag("menu").performClick()
+                    compose.onNodeWithContentDescription("Hide Development").assertIsDisplayed()
+                    capture("rc2-advanced-menu")
+                    compose.onNodeWithTag("menu").performClick()
+                    compose.onNodeWithTag("player-0").performClick()
+                    compose.onNodeWithContentDescription("Close player information").assertIsDisplayed()
+                    capture("rc2-advanced-player-information")
+                    compose.onNodeWithContentDescription("Close player information").performClick()
+                }
+                compose.onNodeWithTag("zoom-out").performClick()
+                compose.waitForIdle()
+                compose.onNodeWithTag("zoom-in").assertIsDisplayed()
+                if(representative)capture("$id-zoom-out")
+                compose.onNodeWithTag("zoom-in").performClick()
+                count++
+            }
+        }
+        assertEquals(106,count)
+    }
+
+}

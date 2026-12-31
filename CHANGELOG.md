@@ -1,0 +1,26 @@
+# 1.0.0 — Native Android spectator
+
+- Owner accepted RC3 on December 31, 2026, following testing on Google TV. Includes all RC1–RC3 features and refinements below.
+- Stable release supports Colony 1.5.2 public VP totals and matching spectator information.
+
+# 1.0.0-rc.3 — Physical TV acceptance refinements
+
+- Match Colony 1.5.2’s public VP totals and show acquired VP-card counts in player details across all game types. Older server snapshots remain compatible.
+- Exit Pan mode automatically on game completion; show a modal result dialog, focus Leave game on TV, and prevent map navigation while it is open.
+
+# 1.0.0-rc.2 — TV presentation refinements
+
+- Use a web-style icon menu, padded close icon, and enlarged TV title without changing player-box dimensions.
+
+# 1.0.0-rc.1 — Native Android spectator candidate
+
+- QR-only pairing with Colony 1.5.1, encrypted 30-day authorized device identity and rotating access credentials.
+- Native landscape Google TV and phone/tablet spectator client; public and invited private game list, invitation pager, read-only board, player information, public development tracks, live events and dice.
+- Original Colony artwork, exact public geometry and deterministic Marauder route; two zoom levels and TV remote Pan mode.
+- QA includes upstream public fixture matrix, Kotlin network contract and real isolated Workers integration, Android lint and native emulator tests. Release candidate qualification and owner physical acceptance remain separate gates.
+
+# Changelog
+
+## Unreleased
+
+- Native Kotlin/Compose build and Android device qualification scaffold.
