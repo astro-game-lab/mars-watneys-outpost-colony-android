@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p captures
-emulator -avd colony-ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on > captures/emulator.log 2>&1 &
+emulator -avd colony-ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel "${EMULATOR_ACCEL:-on}" > captures/emulator.log 2>&1 &
 emu=$!
 cleanup() {
   adb logcat -d -t 500 > captures/logcat.txt 2>&1 || true
@@ -9,8 +9,8 @@ cleanup() {
   kill "$emu" 2>/dev/null || true
 }
 trap cleanup EXIT
-timeout 240 adb wait-for-device
-for i in $(seq 1 180); do
+timeout 420 adb wait-for-device
+for i in $(seq 1 300); do
   if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
   if ! kill -0 "$emu" 2>/dev/null; then cat captures/emulator.log; exit 1; fi
   sleep 2
