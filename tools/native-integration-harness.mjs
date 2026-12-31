@@ -46,8 +46,10 @@ async function soakRoom(){
  let memory=emptyTurn();
  let state=initial.view,seat=initial.seat,count=0,busy=false;
  const timer=setInterval(async()=>{if(busy)return;busy=true;try{
-   const actor=decision(state);
-   if(actor!==seat){const p=await players[actor]("poll",{id});state=p.view;seat=actor}
+   // All connected human clients must maintain their player presence lease.
+   const views=await Promise.all(players.map(p=>p("poll",{id})));
+   const actor=decision(views[0].view);
+   state=views[actor].view;seat=actor;
    const action=state.phase==="action"?(state.actions.find(a=>a.type==="end")??chooseBot(state,actor,"Easy",memory)):chooseBot(state,actor,"Easy",memory);
    if(!action)throw Error("No action");
    const out=await players[actor]("command",{id,command:{version:state.version,id:"soak-"+count++,actor,revision:state.revision,action}});
