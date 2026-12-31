@@ -14,3 +14,4 @@ captures/
 core/protocol/src/test/resources/public-fixtures-*.json.gz
 core/render/src/test/resources/render-reference.json
 .kotlin/
+release/

@@ -159,7 +159,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                 val context=LocalContext.current
                 val sprites=remember{Sprites(context.applicationContext)}
                 val raid=remember(snap.view.geometry,snap.view.stations,snap.view.raid!=null){marauderRoute(snap.view)}
-                val painter=remember(snap.view.revision,snap.view.config,snap.names){BoardPainter(sprites,snap,raid)}
+                val painter=remember(snap.view,snap.names,raid){BoardPainter(sprites,snap,raid)}
                 val density=LocalDensity.current
                 val width=with(density){maxWidth.toPx()}.toDouble()
                 val height=with(density){maxHeight.toPx()}.toDouble()
@@ -216,7 +216,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                     if(pan)Box(Modifier.align(Alignment.BottomStart).padding(start=ui(72),bottom=ui(16)).background(Panel).padding(ui(8))){TextLine("Pan map · Back to exit",15)}
                     val roll=w.frame.lastDice?:snap.view.lastRoll
                     if(roll!=null&&snap.view.phase!="finished")Row(Modifier.align(Alignment.BottomEnd).padding(ui(20)),horizontalArrangement=Arrangement.spacedBy(ui(6))){
-                        roll.dice.forEachIndexed{i,n->Die(n,snap.view.version in setOf(3,4)&&i==1)}
+                        roll.dice.forEachIndexed{i,n->Die(n,snap.view.players.any{it.tracks!=null}&&i==1)}
                         roll.event?.let{ev->Box(Modifier.size(ui(44)).background(Color(0xff263f4f),RoundedCornerShape(ui(5))),contentAlignment=Alignment.Center){Sprite(sprites,if(ev in setOf("research","commerce","security"))"track:$ev" else "marauder.webp",38)}}
                     }
                 }
@@ -243,8 +243,10 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
 @Composable private fun Die(n:Int,red:Boolean){
     val dots=when(n){1->listOf(4);2->listOf(0,8);3->listOf(0,4,8);4->listOf(0,2,6,8);5->listOf(0,2,4,6,8);else->listOf(0,2,3,5,6,8)}
     Canvas(Modifier.size(ui(44))){
-        drawRoundRect(if(red)Color(0xffa62218)else Color(0xfffff2d8),cornerRadius=androidx.compose.ui.geometry.CornerRadius(size.width*.13f))
-        dots.forEach{d->drawCircle(if(red)Color.White else Color.Black,size.width*.068f,androidx.compose.ui.geometry.Offset(size.width*(.23f+(d%3)*.27f),size.height*(.23f+(d/3)*.27f)))}
+        val u=size.width/24f
+        if(red)drawRoundRect(Color(0xffb12828),cornerRadius=androidx.compose.ui.geometry.CornerRadius(4*u))
+        drawRoundRect(Color.White,topLeft=androidx.compose.ui.geometry.Offset(.75f*u,.75f*u),size=androidx.compose.ui.geometry.Size(22.5f*u,22.5f*u),cornerRadius=androidx.compose.ui.geometry.CornerRadius(4*u),style=androidx.compose.ui.graphics.drawscope.Stroke(1.5f*u))
+        dots.forEach{d->drawCircle(Color.White,2.35f*u,androidx.compose.ui.geometry.Offset((5f+(d%3)*7f)*u,(5f+(d/3)*7f)*u))}
     }
 }
 @Composable private fun Guide(title:String,hide:()->Unit,body:@Composable ColumnScope.()->Unit){

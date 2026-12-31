@@ -49,8 +49,8 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
         if(fill!=null){paint.style=Paint.Style.FILL;paint.color=fill;drawCircle(p.x.toFloat(),p.y.toFloat(),r.toFloat(),paint)}
         if(stroke!=null){paint.style=Paint.Style.STROKE;paint.strokeWidth=w;paint.color=stroke;drawCircle(p.x.toFloat(),p.y.toFloat(),r.toFloat(),paint)}
     }
-    private fun Canvas.text(s:String,p:Point,size:Float,color:Int=Color.WHITE,bold:Boolean=false){
-        paint.reset();paint.isAntiAlias=true;paint.color=color;paint.textAlign=Paint.Align.CENTER;paint.textSize=size;paint.typeface=Typeface.create("sans-serif",if(bold)Typeface.BOLD else Typeface.NORMAL)
+    private fun Canvas.text(s:String,p:Point,size:Float,color:Int=Color.WHITE,bold:Boolean=true){
+        paint.reset();paint.isAntiAlias=true;paint.color=color;paint.textAlign=Paint.Align.CENTER;paint.textSize=size;paint.typeface=Typeface.create(Typeface.create("sans-serif",Typeface.NORMAL),if(bold)800 else 400,false)
         drawText(s,p.x.toFloat(),p.y.toFloat(),paint)
     }
     private fun Canvas.sprite(name:String?,p:Point,size:Double,alpha:Int=255,monochrome:Boolean=false){
@@ -102,7 +102,7 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                     for(j in 0 until dots)disc(p+Point((j-(dots-1)/2.0)*7,11.0),2.4,color)
                     val roll=v.lastRoll
                     if(roll!=null&&!roll.opening&&roll.actor==(v.primary?:v.active)&&roll.dice.sum()==number&&number!=7&&infected==0&&!dry){
-                        disc(p,24.0,c("#79fff0"),c("#173b3d"),4f);text(number.toString(),p+Point(0.0,3.0),24f,color);for(j in 0 until dots)disc(p+Point((j-(dots-1)/2.0)*7,11.0),2.4,color)}
+                        disc(p,24.0,c("#61ffcb"),c("#083b39"),4f);text(number.toString(),p+Point(0.0,3.0),24f,color);for(j in 0 until dots)disc(p+Point((j-(dots-1)/2.0)*7,11.0),2.4,color)}
                 }
                 if(infected>0)sentinel(p,24.0,infected)
                 if(dry)line(p+Point(-18.0,18.0),p+Point(18.0,-18.0),c("#40474a"),4f)

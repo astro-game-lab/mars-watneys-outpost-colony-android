@@ -193,8 +193,8 @@ internal fun scenarioLabel(config:GameConfig):String {
                         }
                     }
                 }
-                if(h.watchable.isEmpty())Box(Modifier.fillMaxWidth().height(ui(424)),contentAlignment=Alignment.Center){TextLine("No games available",22)}
-                else LazyColumn(Modifier.height(ui(424)).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(ui(16))){
+                if(h.watchable.isEmpty())Box(Modifier.fillMaxWidth().height(ui(150)),contentAlignment=Alignment.Center){TextLine("No games available",22)}
+                else LazyColumn(Modifier.height(ui(minOf(4,h.watchable.size)*94+(minOf(4,h.watchable.size)-1)*16)).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(ui(16))){
                     items(h.watchable,key={it.id}){game->
                         var focused by remember{mutableStateOf(false)}
                         val shape=RoundedCornerShape(ui(9))

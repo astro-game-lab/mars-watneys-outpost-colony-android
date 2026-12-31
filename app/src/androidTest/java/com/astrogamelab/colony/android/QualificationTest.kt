@@ -41,9 +41,15 @@ class QualificationTest {
         compose.onNodeWithText("Authorize this device").assertIsDisplayed()
         compose.onNodeWithContentDescription("Scan to authorize Colony").assertIsDisplayed()
         capture("authorization")
-        compose.runOnIdle{state=Screen.Home(HomeState("Nova123",listOf(game),listOf(game.copy(id="invite",`private`=true,inviter="Atlas472"))))}
+        compose.runOnIdle{state=Screen.Home(HomeState("Nova123",
+            listOf(game,WatchGame("game2","Rover163",GameConfig(3,"variable",gameType="frontier",scenarioId="into-the-unknown")),WatchGame("game3","Dust516",GameConfig(4,"fixed")),WatchGame("game4","Vega381",GameConfig(4,"variable",gameType="ascendancy"),`private`=true)),
+            listOf(game.copy(id="invite",`private`=true,inviter="Atlas472"),game.copy(id="invite2",inviter="Rover163"),game.copy(id="invite3",inviter="Dust516"))))}
         compose.onNodeWithText("Multiplayer games").assertIsDisplayed()
         capture("home")
+        compose.onNodeWithText("1 of 3").assertIsDisplayed()
+        compose.onNodeWithText("›").performClick()
+        compose.onNodeWithText("2 of 3").assertIsDisplayed()
+        compose.onNodeWithText("‹").performClick()
         compose.onNodeWithText("Accept").performClick()
         compose.runOnIdle{assertEquals("invite",watched)}
         if(tv){

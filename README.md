@@ -2,9 +2,9 @@
 
 A native Kotlin spectator client for Mars: Watney’s Outpost – Colony, for Android TV and Android phones/tablets. It uses the server’s public spectator API; it has no game-playing controls, rules engine or WebView.
 
-Development preview: secure QR device pairing, public and invited private game discovery, a read-only live stream, and native spectator screens. This branch is not a qualified release; device, integration and visual qualification are still in progress. QR pairing requires the companion Colony 1.5.1 server update.
+Release candidate under QA: secure QR device pairing, public and invited private game discovery, a read-only live stream, and native spectator screens. This branch is not a qualified release; device, integration and visual qualification are still in progress. QR pairing requires the companion Colony 1.5.1 server update.
 
-Upstream: [Colony](https://github.com/astro-game-lab/mars-watneys-outpost-colony) (stable v1.5.0 baseline; any required server changes versioned separately). See [development notes](DEVELOPMENT.md) and [asset terms](LICENSE-ASSETS.md).
+Upstream: [Colony](https://github.com/astro-game-lab/mars-watneys-outpost-colony) (stable v1.5.0 baseline; any required server changes versioned separately). See [development notes](DEVELOPMENT.md), [release packaging](RELEASE.md) and [asset terms](LICENSE-ASSETS.md).
 
 ## Build
 

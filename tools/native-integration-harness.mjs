@@ -34,8 +34,27 @@ async function game(privateGame,name){
  const initial=await player("poll",{id});
  return {player,id,initial};
 }
-const publicGame=await game(false);
-let invited=false,advanced=false;
+const soak=process.env.COLONY_SOAK==="1";
+async function soakRoom(){
+ const players=[makePlayer(),makePlayer(),makePlayer()];
+ await Promise.all(players.map(p=>p("home")));
+ const {room:{id}}=await players[0]("create",{seats:3,bots:[],private:false,mode:"fixed",fair:true});
+ for(const p of players.slice(1)){await p("join",{id});await p("ready",{id,ready:true})}
+ await players[0]("start",{id});const initial=await players[0]("poll",{id});
+ const {decision}=await import(pathToFileURL(resolve(upstream,"src/schedule.js")));
+ let state=initial.view,seat=initial.seat,count=0,busy=false;
+ const timer=setInterval(async()=>{if(busy)return;busy=true;try{
+   const actor=decision(state);
+   if(actor!==seat){const p=await players[actor]("poll",{id});state=p.view;seat=actor}
+   const action=state.actions.find(a=>a.type==="end")??state.actions.find(a=>a.type==="roll")??state.actions[0];
+   if(!action)throw Error("No action");
+   const out=await players[actor]("command",{id,command:{version:state.version,id:"soak-"+count++,actor,revision:state.revision,action}});
+   state=out.view;seat=actor;if(count%60===0)console.log("Synthetic soak commands:",count);
+ }catch{console.error("Soak command failed");process.exitCode=1;clearInterval(timer)}finally{busy=false}},5000);
+ return {player:players[0],id,initial,timer};
+}
+const publicGame=soak?await soakRoom():await game(false);
+let invited=false,advanced=soak;
 const server=createServer(async(req,res)=>{
  try{
   const chunks=[];for await(const data of req)chunks.push(data);
@@ -50,7 +69,7 @@ const server=createServer(async(req,res)=>{
     const a=await fetch(origin+"/api/spectator/v1/device/approve",{method:"POST",headers:{Origin:origin,"X-Colony":"1","Content-Type":"application/json","Cf-Access-Jwt-Assertion":assertion},body:payload});
     assert.equal(a.status,200);
   }
-  if(req.url.endsWith("/auth/device/status")&&r.ok&&j.name&&!invited){
+  if(!soak&&req.url.endsWith("/auth/device/status")&&r.ok&&j.name&&!invited){
     invited=true;await game(true,j.name);await game(true,j.name);
   }
   res.writeHead(r.status,{"Content-Type":"application/json"});res.end(JSON.stringify(j));
@@ -79,5 +98,5 @@ server.on("upgrade",async(req,socket,head)=>{
  }catch{socket.destroy()}
 });
 server.listen(0,"127.0.0.1",()=>writeFileSync(portfile,String(server.address().port)));
-const stop=async()=>{for(const ws of wss.clients)ws.terminate();server.close();await mf.dispose();process.exit(0)};
+const stop=async()=>{if(publicGame.timer)clearInterval(publicGame.timer);for(const ws of wss.clients)ws.terminate();server.close();await mf.dispose();process.exit(0)};
 process.on("SIGTERM",stop);process.on("SIGINT",stop);
