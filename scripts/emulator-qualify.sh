@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p captures
-emulator -avd colony-ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel "${EMULATOR_ACCEL:-on}" > captures/emulator.log 2>&1 &
+# The official emulator may require an explicit TCG opt-in when KVM is absent.
+if [[ "${EMULATOR_ACCEL:-on}" == off ]]; then export ANDROID_I_WANT_MY_TCG=yes; fi
+export XDG_RUNTIME_DIR="${RUNNER_TEMP:-/tmp}/colony-emulator-runtime"
+mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+avd_dir="${ANDROID_AVD_HOME:-${ANDROID_USER_HOME:-$HOME/.android}/avd}/colony-ci.avd"
+if [[ -f "$avd_dir/config.ini" ]]; then sed -i -E 's/^disk\.dataPartition\.size[[:space:]]*=.*/disk.dataPartition.size = 2048M/' "$avd_dir/config.ini"; fi
+adb start-server
+emulator -avd colony-ci -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -accel "${EMULATOR_ACCEL:-on}" -memory 2048 -cores 2 -partition-size 2048 > captures/emulator.log 2>&1 &
 emu=$!
 cleanup() {
   adb logcat -d -t 500 > captures/logcat.txt 2>&1 || true
@@ -9,11 +16,10 @@ cleanup() {
   kill "$emu" 2>/dev/null || true
 }
 trap cleanup EXIT
-timeout 420 adb wait-for-device
 for i in $(seq 1 300); do
-  if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
+  if [[ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
   if ! kill -0 "$emu" 2>/dev/null; then cat captures/emulator.log; exit 1; fi
-  sleep 2
+  sleep 3
 done
 [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
 adb shell wm size "$SIZE"
