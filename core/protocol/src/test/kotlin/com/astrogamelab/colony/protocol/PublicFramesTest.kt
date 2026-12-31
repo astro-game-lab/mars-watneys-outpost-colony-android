@@ -37,6 +37,23 @@ class PublicFramesTest {
             assertEquals(FrameResult.Ignored,reducer.accept(render(frame(f,"delta"))))
         }
     }
+    @Test fun publicVpCountAndLegacySnapshotCompatibility() {
+        val f=fixtures().first()
+        val initial=frame(f,"initial")
+        val snap=initial.getValue("snapshot").jsonObject
+        val v=snap.getValue("view").jsonObject
+        val oldPlayers=v.getValue("players").jsonArray
+        val legacy=JsonArray(oldPlayers.map{JsonObject(it.jsonObject-"vpCards")})
+        fun withPlayers(players:JsonArray)=JsonObject(initial+("snapshot" to JsonObject(snap+("view" to JsonObject(v+("players" to players))))))
+        val reducedOld=applied(PublicFrameReducer(id(f)).accept(render(withPlayers(legacy))),"legacy")
+        assertNull(reducedOld.state.publicSnapshot!!.view.players[0].vpCards)
+        val publicPlayers=JsonArray(legacy.mapIndexed{i,p->JsonObject(p.jsonObject+mapOf("vpCards" to JsonPrimitive(if(i==0)4 else 0),"points" to JsonPrimitive(if(i==0)10 else p.jsonObject.getValue("points").jsonPrimitive.int)))})
+        val dto=applied(PublicFrameReducer(id(f)).accept(render(withPlayers(publicPlayers))),"public VP")
+        assertEquals(4,dto.state.publicSnapshot!!.view.players[0].vpCards)
+        assertEquals(10,dto.state.publicSnapshot!!.view.players[0].points)
+        val invalid=JsonArray(publicPlayers.mapIndexed{i,p->if(i==0)JsonObject(p.jsonObject+("vpCards" to JsonPrimitive(11)))else p})
+        assertTrue(PublicFrameReducer(id(f)).accept(render(withPlayers(invalid))) is FrameResult.Reconnect)
+    }
     @Test fun wrongBasePrivatePayloadAndTerminal() {
         val f=fixtures().first()
         val reducer=PublicFrameReducer(id(f))

@@ -1,3 +1,12 @@
+# 1.0.0-rc.3 — Physical TV acceptance refinements
+
+- Match Colony 1.5.2’s public VP totals and show acquired VP-card counts in player details across all game types. Older server snapshots remain compatible.
+- Exit Pan mode automatically on game completion; show a modal result dialog, focus Leave game on TV, and prevent map navigation while it is open.
+
+# 1.0.0-rc.2 — TV presentation refinements
+
+- Use a web-style icon menu, padded close icon, and enlarged TV title without changing player-box dimensions.
+
 # 1.0.0-rc.1 — Native Android spectator candidate
 
 - QR-only pairing with Colony 1.5.1, encrypted 30-day authorized device identity and rotating access credentials.

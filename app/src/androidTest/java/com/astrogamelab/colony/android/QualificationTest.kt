@@ -115,6 +115,40 @@ class QualificationTest {
         compose.onNodeWithContentDescription("Leave game").performClick()
         compose.runOnIdle{assertTrue(left)}
     }
+    @Test fun publicVpAndFinishModalExitsPan(){
+        val raw=instrumentation.context.assets.open("base-snapshot.json").bufferedReader().use{Json{ignoreUnknownKeys=true}.decodeFromString<PublicSnapshot>(it.readText())}
+        val players=raw.view.players.map{if(it.id==0)it.copy(points=9,vpCards=3) else it.copy(vpCards=0)}
+        val start=raw.copy(view=raw.view.copy(players=players,phase="action",winner=null))
+        fun watching(s:PublicSnapshot,seq:Long)=Screen.Watching("vp-final","Nova123",FrameState("vp-final",seq,s,lastDice=s.view.lastRoll))
+        var state by mutableStateOf<Screen>(watching(start,3))
+        var left by mutableStateOf(false)
+        compose.setContent{ColonyApp(state,tv,{},{},{left=true},{})}
+        compose.onNodeWithTag("player-0").assertIsDisplayed()
+        compose.onNodeWithTag("player-0").performClick()
+        compose.onNodeWithText("9 VP",substring=true).assertIsDisplayed()
+        compose.onNodeWithText("3 VP cards",substring=true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Close player information").performClick()
+        if(tv){
+            compose.onNodeWithTag("pan").performClick()
+            compose.onNodeWithText("Pan map · Back to exit").assertIsDisplayed()
+            UiDevice.getInstance(instrumentation).pressDPadRight()
+        }
+        val end=start.copy(view=start.view.copy(phase="finished",winner=0,
+            players=players.map{if(it.id==0)it.copy(points=10,vpCards=4)else it}))
+        compose.runOnIdle{state=watching(end,4)}
+        compose.onNodeWithTag("finished-dialog").assertIsDisplayed()
+        compose.onNodeWithText(start.names[0]+" won").assertIsDisplayed()
+        compose.onNodeWithText("Pan map · Back to exit").assertDoesNotExist()
+        val leave=compose.onNodeWithTag("finished-leave").assertIsDisplayed()
+        if(tv){
+            leave.assertIsFocused()
+            val remote=UiDevice.getInstance(instrumentation)
+            remote.pressDPadRight()
+            leave.assertIsFocused()
+            remote.pressDPadCenter()
+        }else leave.performClick()
+        compose.waitUntil(5000){left}
+    }
     @Test fun opensAllPublicConfigurations(){
         val json=Json{ignoreUnknownKeys=true}
         var state by mutableStateOf<Screen>(Screen.Loading)

@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.astrogamelab.colony.protocol.*
 import com.astrogamelab.colony.render.*
 import kotlinx.coroutines.delay
@@ -36,6 +38,7 @@ private fun pretty(s:String)=s.replace("-"," ").replaceFirstChar{it.uppercase()}
 private fun playerDetails(s:PublicSnapshot,id:Int):String{
     val v=s.view;val p=v.players[id];val i=p.inventory
     val parts=mutableListOf(s.names[id],"${p.points} VP","${5-(i.habitat?:5)-(if((v.fleet?.lanes?.getOrNull(id)?.lairs?:0)>0)1 else 0)} Habitats","${(if(v.config.scenarioId=="dwindling-reserves"&&v.config.gameType=="dominion")8 else 4)-(i.base?:4)} Outposts","${15-(i.road?:15)} Roads")
+    p.vpCards?.let{parts.add(2,"$it VP cards")}
     if(v.version==2||v.version==4)parts+="${15-(i.rover?:15)} Rovers"
     p.tracks?.let{parts+=listOf("Research ${it.research}","Commerce ${it.commerce}","Security ${it.security}","${p.defender?:0} defence VP","${v.units.values.count{u->u.owner==id}} Guardians")}
     if(p.tracks==null)parts+="${p.played.size} Guardians"
@@ -85,6 +88,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
 }
 @Composable internal fun GameScreen(w:Screen.Watching,tv:Boolean,leave:()->Unit){
     val snap=w.frame?.publicSnapshot
+    val finished=snap?.view?.phase=="finished"
     val latestSnapshot by rememberUpdatedState(snap)
     var menu by remember{mutableStateOf(false)}
     var confirm by remember{mutableStateOf(false)}
@@ -97,6 +101,8 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     val panFocus=remember{FocusRequester()}
     val menuFocus=remember{FocusRequester()}
     val menuFirstFocus=remember{FocusRequester()}
+    val finishedFocus=remember{FocusRequester()}
+    LaunchedEffect(finished){if(finished){pan=false;menu=false;confirm=false;selectedPlayer=null}}
     val context=LocalContext.current
     val sprites=remember{Sprites(context.applicationContext)}
     LaunchedEffect(menu,confirm){if(tv&&(menu||confirm))runCatching{menuFirstFocus.requestFocus()}}
@@ -124,7 +130,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     fun back(){
         when{pan->{pan=false;runCatching{panFocus.requestFocus()}};confirm->confirm=false;menu->dismissMenu();selectedPlayer!=null->selectedPlayer=null;inspection!=null->inspection=null;else->confirm=true}
     }
-    BackHandler{back()}
+    BackHandler{if(!finished)back()}
     Column(Modifier.fillMaxSize()){
         Row(Modifier.fillMaxWidth().height(ui(60)).background(TitleBrush).padding(horizontal=ui(12)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(6))){
             IconButton("menu","Menu",{if(menu||confirm)dismissMenu() else menu=true},Modifier.focusRequester(menuFocus))
@@ -197,7 +203,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                 val camera=Camera(center,zoom).pan(0.0,0.0,scene,width,height)
                 fun move(dx:Double,dy:Double){center=camera.pan(dx,dy,scene,width,height).center}
                 val controls=Modifier.onPreviewKeyEvent{e->
-                    if(!pan||e.type!=KeyEventType.KeyDown)false else when(e.key){
+                    if(finished||!pan||e.type!=KeyEventType.KeyDown)false else when(e.key){
                         Key.DirectionLeft->{move(-85*unit,0.0);true}
                         Key.DirectionRight->{move(85*unit,0.0);true}
                         Key.DirectionUp->{move(0.0,-85*unit);true}
@@ -210,9 +216,10 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                         val at=camera.world(Point(tap.x.toDouble(),tap.y.toDouble()),width,height)
                         inspection=inspectPublic(snap,painter.world,at)
                     }
-                }.pointerInput(zoomIn,scene){
+                }.pointerInput(zoomIn,scene,finished){
                     var accumulated=1f
                     detectTransformGestures{_,offset,magnification,_->
+                        if(finished)return@detectTransformGestures
                         center=Camera(center,zoom).pan(-offset.x.toDouble(),-offset.y.toDouble(),scene,width,height).center
                         if(!tv){accumulated*=magnification;if(accumulated>1.15f){zoomIn=true;accumulated=1f}else if(accumulated<.87f){zoomIn=false;accumulated=1f}}
                     }
@@ -234,21 +241,27 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                     Column(Modifier.align(Alignment.BottomStart).padding(start=ui(18),bottom=ui(16)),verticalArrangement=Arrangement.spacedBy(ui(7))){
                         IconButton("zoom-in","Zoom in",{zoomIn=true},enabled=!zoomIn)
                         IconButton("zoom-out","Zoom out",{zoomIn=false},enabled=zoomIn)
-                        if(tv)IconButton("pan","Pan map",{pan=true},Modifier.focusRequester(panFocus),selected=pan)
+                        if(tv)IconButton("pan","Pan map",{pan=true},Modifier.focusRequester(panFocus),enabled=!finished,selected=pan&&!finished)
                     }
-                    if(pan)Box(Modifier.align(Alignment.BottomStart).padding(start=ui(72),bottom=ui(16)).background(Panel).padding(ui(8))){TextLine("Pan map · Back to exit",15)}
+                    if(pan&&!finished)Box(Modifier.align(Alignment.BottomStart).padding(start=ui(72),bottom=ui(16)).background(Panel).padding(ui(8))){TextLine("Pan map · Back to exit",15)}
                     val roll=w.frame.lastDice?:snap.view.lastRoll
                     if(roll!=null&&snap.view.phase!="finished")Row(Modifier.align(Alignment.BottomEnd).padding(ui(20)),horizontalArrangement=Arrangement.spacedBy(ui(6))){
                         roll.dice.forEachIndexed{i,n->Die(n,snap.view.players.any{it.tracks!=null}&&i==1)}
                         roll.event?.let{ev->Box(Modifier.size(ui(44)).background(Color(0xff263f4f),RoundedCornerShape(ui(5))),contentAlignment=Alignment.Center){Sprite(sprites,if(ev in setOf("research","commerce","security"))"track:$ev" else "marauder.webp",38)}}
                     }
                 }
-                if(snap.view.phase=="finished"){
+                if(finished){
                     val winners=snap.view.winners?:listOfNotNull(snap.view.winner)
-                    Column(Modifier.align(Alignment.Center).background(Panel).padding(ui(35)),horizontalAlignment=Alignment.CenterHorizontally){
-                        TextLine("Game complete",34,true)
-                        TextLine(winners.joinToString(" & "){snap.names.getOrElse(it){"Player"}}+" won",27)
-                        ColonyButton("Leave game",leave)
+                    // A modal focus scope blocks both the board and its D-pad
+                    // handlers. The remote's next OK leaves without an extra Back.
+                    Dialog(onDismissRequest={},properties=DialogProperties(
+                        dismissOnBackPress=false,dismissOnClickOutside=false,usePlatformDefaultWidth=false)){
+                        Column(Modifier.background(Panel).padding(ui(35)).testTag("finished-dialog"),horizontalAlignment=Alignment.CenterHorizontally){
+                            TextLine("Game complete",34,true)
+                            TextLine(winners.joinToString(" & "){snap.names.getOrElse(it){"Player"}}+" won",27)
+                            ColonyButton("Leave game",leave,Modifier.focusRequester(finishedFocus),tag="finished-leave")
+                            LaunchedEffect(Unit){if(tv){withFrameNanos{};finishedFocus.requestFocus()}}
+                        }
                     }
                 }
             }else Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){TextLine(w.message?:"Connecting…",30)}

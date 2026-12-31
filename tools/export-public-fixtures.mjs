@@ -1,4 +1,4 @@
-// Run against exact Colony 1.5.1 RC1 checkout; output contains only public projections.
+// Run against exact Colony 1.5.2 RC1 checkout; output contains only public projections.
 // The generator imports the upstream engine for fixture generation, never APK runtime.
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -7,7 +7,7 @@ import {writeFileSync,mkdirSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 const upstream=resolve(process.argv[2]),out=resolve(process.argv[3]);
-const revision=process.argv[4]??'cea3482a444d83e9bb615d4437bee40fde6c2ada';
+const revision=process.argv[4]??'3cc0c99b605c81b196d05c68b517273bbb756b36';
 const load=p=>import(pathToFileURL(resolve(upstream,p)));
 const {create,createIsolatedV4,project,step}=await load('src/rules/engine.js');
 const {installSpatial}=await load('src/rules/frontier.js');

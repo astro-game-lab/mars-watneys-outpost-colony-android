@@ -24,7 +24,7 @@ import kotlinx.serialization.json.JsonObject
 @Serializable data class Building(val owner: Int? = null, val kind: String, val color: Int? = null, val baseTrack: String? = null, val perimeter: Boolean? = null)
 @Serializable data class Inventory(val road: Int? = null, val habitat: Int? = null, val base: Int? = null, val rover: Int? = null, val perimeter: Int? = null, val ranks: List<Int>? = null)
 @Serializable data class Tracks(val research: Int=0, val commerce: Int=0, val security: Int=0)
-@Serializable data class PublicPlayer(val id: Int, val points: Int, val inventory: Inventory, val played: List<String> = emptyList(), val defender: Int? = null, val tracks: Tracks? = null)
+@Serializable data class PublicPlayer(val id: Int, val points: Int, val inventory: Inventory, val played: List<String> = emptyList(), val defender: Int? = null, val tracks: Tracks? = null, val vpCards: Int? = null)
 @Serializable data class RaidRoll(val attack: Int? = null, val defense: Int? = null, val defended: Boolean? = null, val force: List<Int> = emptyList())
 @Serializable data class Roll(val revision: Long? = null, val actor: Int? = null, val opening: Boolean = false, val event: String? = null, val blockedTile: String? = null, val dice: List<Int> = emptyList(), val raid: RaidRoll? = null)
 @Serializable data class Award(val revision: Long? = null, val award: String? = null, val previous: Int? = null, val holder: Int? = null)

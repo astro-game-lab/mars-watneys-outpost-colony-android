@@ -155,6 +155,7 @@ private fun validate(s: PublicSnapshot) {
     require(c.seats in 3..6 && c.mode in setOf("fixed","variable"))
     require(v.revision in 0..MAX_SEQ && v.turn>=0 && v.active in 0 until c.seats)
     require(v.actions.isEmpty() && v.players.map { it.id } == (0 until c.seats).toList())
+    require(v.players.all { p -> p.vpCards?.let { it in 0..p.points } ?: true })
     require(s.names.size==c.seats && s.names.all { it.length in 1..64 } && s.bots.distinct().size == s.bots.size && s.bots.all { it in 0 until c.seats })
     require(c.assignment?.colors?.let { it.size==c.seats && it.distinct().size==it.size && it.all { n -> n in 0..5 } } ?: true)
     require(v.tiles.map { it.id }.toSet() == g.tiles.map { it.id }.toSet() && v.tiles.size == g.tiles.size && v.tiles.size in 1..256)
