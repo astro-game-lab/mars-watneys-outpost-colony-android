@@ -12,6 +12,7 @@ emulator -avd colony-ci -no-window -no-audio -no-boot-anim -no-snapshot -no-metr
 emu=$!
 cleanup() {
   timeout 10 adb pull /sdcard/Android/data/com.astrogamelab.colony.android/files/qa captures/ >/dev/null 2>&1 || true
+  timeout 10 adb pull /sdcard/Android/media/com.astrogamelab.colony.android captures/ >/dev/null 2>&1 || true
   timeout 10 adb logcat -d -t 500 > captures/logcat.txt 2>&1 || true
   timeout 10 adb emu kill >/dev/null 2>&1 || true
   kill "$emu" 2>/dev/null || true

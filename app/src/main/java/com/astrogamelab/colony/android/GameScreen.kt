@@ -102,7 +102,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     LaunchedEffect(w.events){
         for(e in w.events){
             val previous=seen
-            if(previous==null||e.id.seq>previous.seq||e.id.seq==previous.seq&&e.id.index>previous.index){queue.add(e);seen=e.id}
+            if(previous==null||e.id.seq>previous.seq||e.id.seq==previous.seq&&e.id.index>previous.index){if(queue.size>=256)queue.removeAt(0);queue.add(e);seen=e.id}
         }
     }
     LaunchedEffect(w.id){

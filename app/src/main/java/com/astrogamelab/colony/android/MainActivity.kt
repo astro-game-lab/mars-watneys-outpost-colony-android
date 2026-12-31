@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -109,10 +110,13 @@ internal val LocalUiScale=compositionLocalOf{1f}
     Row(Modifier.fillMaxWidth().height(ui(58)).background(TitleBrush).padding(horizontal=ui(12)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(14))){
         TextLine(GameTitle,15,true)
         Spacer(Modifier.weight(1f));content()
-        if(name.isNotEmpty())TextLine("♙  "+name,15)
+        if(name.isNotEmpty()){OutlineIcon("person",Modifier.size(ui(18)));TextLine(name,15)}
     }
 }
 @Composable fun ColonyApp(screen:Screen,tv:Boolean,onWatch:(String)->Unit,onReject:(String)->Unit,onLeave:()->Unit,onRetry:()->Unit){
+    val view=LocalView.current
+    val watching=screen is Screen.Watching
+    DisposableEffect(view,watching){val previous=view.keepScreenOn;view.keepScreenOn=watching;onDispose{view.keepScreenOn=previous}}
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xff59321c))){
         val scale=(maxHeight.value/1080f).coerceIn(.25f,2f)
         CompositionLocalProvider(LocalUiScale provides scale){
@@ -201,7 +205,7 @@ internal fun scenarioLabel(config:GameConfig):String {
                             .border(ui(if(focused)3 else 1),if(focused)Color.White else Border,shape)
                             .clickable(enabled=!screen.busy,role=Role.Button){watch(game.id)}.padding(ui(12)),verticalAlignment=Alignment.CenterVertically){
                             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(ui(4))){
-                                TextLine((if(game.`private`)"♙ " else "")+game.host,15,true,color=Accent)
+                                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(4))){if(game.`private`)OutlineIcon("lock",Modifier.size(ui(15)),Accent);TextLine(game.host,15,true,color=Accent)}
                                 TextLine(scenarioLabel(game.config),15,true)
                                 TextLine("${game.config.seats} PLAYERS · "+(if(game.config.mode=="fixed")"STANDARD LAYOUT" else "RANDOM LAYOUT"),13)
                             }

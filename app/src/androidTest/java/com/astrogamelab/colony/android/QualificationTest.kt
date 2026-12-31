@@ -26,7 +26,10 @@ class QualificationTest {
     private val instrumentation=InstrumentationRegistry.getInstrumentation()
     private val tv=instrumentation.targetContext.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     private fun capture(name:String){
-        val dir=requireNotNull(instrumentation.targetContext.getExternalFilesDir("qa"))
+        val dir=InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
+            ?:instrumentation.targetContext.externalMediaDirs.firstOrNull()
+            ?:requireNotNull(instrumentation.targetContext.getExternalFilesDir("qa"))
+        dir.mkdirs()
         val img=compose.onRoot().captureToImage().asAndroidBitmap()
         File(dir,"$name.png").outputStream().use{img.compress(Bitmap.CompressFormat.PNG,100,it)}
     }
@@ -75,7 +78,8 @@ class QualificationTest {
         compose.setContent{ColonyApp(state,tv,{},{},{},{})}
         var count=0
         for(i in 1..6){
-            val source=GZIPInputStream(instrumentation.context.assets.open("public-fixtures-$i.json.gz"))
+            // AAPT transparently expands .gz input assets and strips the extension.
+            val source=runCatching{instrumentation.context.assets.open("public-fixtures-$i.json")}.getOrElse{GZIPInputStream(instrumentation.context.assets.open("public-fixtures-$i.json.gz"))}
             val cases=source.bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}
             for(case in cases){
                 val fixture=case.jsonObject

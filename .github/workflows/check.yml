@@ -119,5 +119,6 @@ jobs:
           path: |
             captures/
             app/build/outputs/androidTest-results/
+            app/build/outputs/connected_android_test_additional_output/
             app/build/reports/androidTests/
           retention-days: 7

@@ -7,6 +7,7 @@ import com.astrogamelab.colony.protocol.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.IOException
+import kotlin.random.Random
 
 sealed interface Screen {
     data object Loading : Screen
@@ -158,13 +159,14 @@ class SpectatorController(private val service: SpectatorService, private val ses
              catch(e:CancellationException){throw e}
              catch(e:ApiFailure) {
                  if(e.status in setOf(403,404,410)){match=null;reducer=null;connection?.close();homeLoop(name);return}
+                if(e.status==409){mutable.value=Screen.Watching(id,name,parser.state.takeIf{it.publicSnapshot!=null},message="Leave your player game before watching.");return}
                  if(e.status==401)try{session.current(true)}catch(_:AuthorizationExpired){pairLoop();return}
                  backoff=maxOf(backoff,e.retrySeconds?:1)
              }
              catch(_:Exception){ }
              finally {connection?.close()}
             mutable.value=Screen.Watching(id,name,parser.state.takeIf{it.publicSnapshot!=null},message="Reconnecting…")
-            delay(backoff.coerceAtMost(60)*1000L);backoff=(backoff*2).coerceAtMost(60)
+            delay(backoff.coerceAtMost(60)*1000L+Random.nextLong(0,500));backoff=(backoff*2).coerceAtMost(60)
         }
     }
     fun leave(){
