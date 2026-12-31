@@ -1,3 +1,8 @@
+# 1.0.0 — Native Android spectator
+
+- Owner accepted RC3 on December 31, 2026, following testing on Google TV. Includes all RC1–RC3 features and refinements below.
+- Stable release supports Colony 1.5.2 public VP totals and matching spectator information.
+
 # 1.0.0-rc.3 — Physical TV acceptance refinements
 
 - Match Colony 1.5.2’s public VP totals and show acquired VP-card counts in player details across all game types. Older server snapshots remain compatible.
