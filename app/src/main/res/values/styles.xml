@@ -1,0 +1,8 @@
+<resources>
+    <style name="ColonyTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#182935</item>
+        <item name="android:colorAccent">#ffc78c</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
