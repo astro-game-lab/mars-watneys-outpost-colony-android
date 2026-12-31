@@ -122,3 +122,17 @@ jobs:
             app/build/outputs/connected_android_test_additional_output/
             app/build/reports/androidTests/
           retention-days: 7
+  qualification:
+    name: Android qualification gate
+    if: always() && github.repository_id == '1518842101' && github.event.repository.visibility == 'public'
+    needs: [build, emulator]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require all build and device checks
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          EMULATOR_RESULT: ${{ needs.emulator.result }}
+        run: |
+          test "$BUILD_RESULT" = success
+          test "$EMULATOR_RESULT" = success
