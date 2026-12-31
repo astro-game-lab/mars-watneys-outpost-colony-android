@@ -32,6 +32,8 @@ jobs:
         run: bash scripts/generate-fixtures.sh
       - name: Compile, unit tests and lint
         run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug test
+      - name: Native gateway integration
+        run: bash scripts/check-native-integration.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
@@ -43,7 +45,7 @@ jobs:
           retention-days: 7
   emulator:
     if: github.repository_id == '1518842101' && github.event.repository.visibility == 'public'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
@@ -74,23 +76,36 @@ jobs:
           java-version: '21'
       - name: Enable Android virtualization
         run: |
+          sudo modprobe kvm_intel || sudo modprobe kvm_amd || true
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-          if test -r /dev/kvm && test -w /dev/kvm; then echo 'EMULATOR_ACCEL=on' >> "$GITHUB_ENV"; else echo 'KVM unavailable; attempting software acceleration fallback'; echo 'EMULATOR_ACCEL=off' >> "$GITHUB_ENV"; fi
+          mkdir -p "$RUNNER_TEMP/colony-avds" "$RUNNER_TEMP/colony-android-home"
+          echo "ANDROID_AVD_HOME=$RUNNER_TEMP/colony-avds" >> "$GITHUB_ENV"
+          echo "ANDROID_USER_HOME=$RUNNER_TEMP/colony-android-home" >> "$GITHUB_ENV"
       - name: Set up emulator
         env:
           IMAGE: ${{ matrix.image }}
           PROFILE: ${{ matrix.profile }}
         run: |
           bash scripts/ci-sdk.sh 'emulator' "$IMAGE"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Generate public contract fixtures
+        run: bash scripts/generate-fixtures.sh
       - name: Create AVD
         env:
           IMAGE: ${{ matrix.image }}
           PROFILE: ${{ matrix.profile }}
         run: |
-          emulator -accel-check || test "$EMULATOR_ACCEL" = off
-          printf 'no\n' | avdmanager create avd -f -n colony-ci -k "$IMAGE" --device "$PROFILE"
+          # Check acceleration after the SDK is installed, not before device initialization.
+          emulator -accel-check
+          echo 'EMULATOR_ACCEL=on' >> "$GITHUB_ENV"
+          printf 'no\n' | avdmanager create avd -f -n colony-ci -p "$ANDROID_AVD_HOME/colony-ci.avd" -k "$IMAGE" --device "$PROFILE"
+          test -f "$ANDROID_AVD_HOME/colony-ci.ini"
+          test -f "$ANDROID_AVD_HOME/colony-ci.avd/config.ini"
+          emulator -list-avds | grep -Fx colony-ci
       - name: Boot AVD and qualify
         env:
           DEVICE: ${{ matrix.device }}

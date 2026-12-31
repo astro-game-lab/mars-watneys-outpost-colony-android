@@ -122,7 +122,7 @@ internal val LocalUiScale=compositionLocalOf{1f}
                 is Screen.Error -> Column(Modifier.align(Alignment.Center).background(Panel).padding(ui(30)),horizontalAlignment=Alignment.CenterHorizontally){TextLine(screen.message);ColonyButton("Retry",onRetry)}
                 is Screen.Authorize -> AuthorizationScreen(screen,tv)
                 is Screen.Home -> HomeScreen(screen,onWatch,onReject)
-                is Screen.Watching -> GameScreen(screen,tv,onLeave)
+                is Screen.Watching -> key(screen.id){GameScreen(screen,tv,onLeave)}
             }
         }
     }
@@ -146,7 +146,7 @@ internal val LocalUiScale=compositionLocalOf{1f}
                 Column(Modifier.width(ui(550)),verticalArrangement=Arrangement.spacedBy(ui(22))){
                     TextLine("Authorize this device",39,true)
                     TextLine("Scan the QR code with your phone or tablet. Enter your approved email address and verification code in the browser.",25)
-                    TextLine("Colony will connect automatically.",22)
+                    TextLine("Waiting for authorization…",22,true,color=Accent)
                     state.message?.let{TextLine(it,22)}
                     if(!tv&&state.challenge!=null)ColonyButton("Open authorization",{
                         runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(state.challenge.verificationUrlComplete)))}

@@ -45,3 +45,4 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext)
     androidTestImplementation(libs.androidx.uiautomator)
 }
+android.sourceSets.getByName("androidTest").assets.srcDir(project(":core:protocol").file("src/test/resources"))

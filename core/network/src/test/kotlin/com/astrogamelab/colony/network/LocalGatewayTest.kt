@@ -20,15 +20,30 @@ class LocalGatewayTest {
         delay(5200)
         val grant=(api.deviceStatus(c) as PairStatus.Authorized).grant
         assertEquals(grant.name,api.home(grant.access).name)
-        val game=api.home(grant.access).watchable.first()
+        val homes=api.home(grant.access)
+        assertEquals(2,homes.watchInvites.size)
+        val rejected=homes.watchInvites.first()
+        api.reject(rejected.id,grant.access)
+        assertFalse(api.home(grant.access).watchable.any{it.id==rejected.id})
+        val privateGame=homes.watchInvites.last()
+        assertTrue(privateGame.`private`)
+        val privateAdmission=api.admit(privateGame.id,grant.access)
+        assertEquals(privateGame.id,privateAdmission.id)
+        assertFalse(api.home(grant.access).watchInvites.any{it.id==privateGame.id})
+        val game=homes.watchable.first{!it.`private`}
         val admission=api.admit(game.id,grant.access)
         val parser=PublicFrameReducer(game.id)
         val socket=api.stream(game.id,0,admission.ticket,grant.access)
+        var firstSeq=-1L
         try{
             withTimeout(15000){
                 for(event in socket.messages)when(event){
                     is SocketEvent.Text->when(val result=parser.accept(event.data)){
-                        is FrameResult.Applied->{assertNotNull(result.state.publicSnapshot);break}
+                        is FrameResult.Applied->{
+                            assertNotNull(result.state.publicSnapshot)
+                            if(firstSeq<0)firstSeq=result.state.seq
+                            else if(result.state.seq>firstSeq)break
+                        }
                         is FrameResult.Reconnect->fail(result.reason)
                         FrameResult.Unsupported->fail("Unsupported profile")
                         else->Unit
@@ -38,8 +53,13 @@ class LocalGatewayTest {
                 }
             }
             assertNotNull(parser.state.publicSnapshot)
+            assertTrue(parser.state.seq>firstSeq)
         }finally{socket.close()}
+        val again=api.admit(game.id,grant.access)
+        val reconnect=api.stream(game.id,parser.state.seq,again.ticket,grant.access)
+        try{withTimeout(10000){for(e in reconnect.messages)if(e is SocketEvent.Text&&parser.accept(e.data) is FrameResult.Applied)break}}finally{reconnect.close()}
         api.leave(game.id,grant.access)
+        assertTrue(api.home(grant.access).watchable.any{it.id==privateGame.id})
         val fresh=api.refresh(grant.refresh)
         assertEquals(grant.name,fresh.name)
         assertEquals(grant.name,api.home(fresh.access).name)

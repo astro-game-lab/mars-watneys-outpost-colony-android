@@ -1,0 +1,187 @@
+{
+  "upstream": "cea3482a444d83e9bb615d4437bee40fde6c2ada",
+  "source": "src/advanced.js and src/advanced-art.js",
+  "atlasSha256": "8050400841e89664345c097d4bb5d0b465c007418944979d5d9ad2abf89b88d9",
+  "icons": [
+    {
+      "name": "research",
+      "sourceSha256": "262b9280318e73b7bf1f3eb318b89282d914a0f46d0cace2cd8d35162bfa82c3",
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "research-1",
+      "sourceSha256": "262b9280318e73b7bf1f3eb318b89282d914a0f46d0cace2cd8d35162bfa82c3",
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "research-2",
+      "sourceSha256": "724d40205b6ebd4d43059cff89014d90efa2a9f7b9c163853de9b5c8b3ec1df5",
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "research-3",
+      "sourceSha256": "8a729c9d4af9ec9c948f0f7172742d4073a1055786d35a2987de950d24f77c6a",
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "research-4",
+      "sourceSha256": "c0ea8155526896757887030996eea6cd077fbc461377cb0475bc9bdf65a1b36e",
+      "rect": [
+        512,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "research-5",
+      "sourceSha256": "89b8a0335f22bd6688f19d6dae271564d4a327b1ba5e1776b01b9ff132bd6a01",
+      "rect": [
+        640,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "commerce",
+      "sourceSha256": "9226cef7fcae1f2971fbc4e56371e52486d41f419f88ddca8ee8818498cbe6a3",
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "commerce-1",
+      "sourceSha256": "1f89e760ca6c1c8a660f33bb705d22c766f4ac6467dc9932bf122e67780034f9",
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "commerce-2",
+      "sourceSha256": "533b4383748a1fbfa7804bbc543931a74a7015a998fe173f7e7ba54c3008f362",
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "commerce-3",
+      "sourceSha256": "8a729c9d4af9ec9c948f0f7172742d4073a1055786d35a2987de950d24f77c6a",
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "commerce-4",
+      "sourceSha256": "9beb752fdf441b646990233c9c46e11666582afe3c6d498e998656d756bf1c47",
+      "rect": [
+        512,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "commerce-5",
+      "sourceSha256": "6ab72413a4690fc2b245ed7c52a5bbbfc4cd4461769131b40eac9f0647fe9736",
+      "rect": [
+        640,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "security",
+      "sourceSha256": "59bdb1e5ae4e30e8f4044be92c3dab304af14d6e107ff0dcf01186e62a44451e",
+      "rect": [
+        0,
+        256,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "security-1",
+      "sourceSha256": "59bdb1e5ae4e30e8f4044be92c3dab304af14d6e107ff0dcf01186e62a44451e",
+      "rect": [
+        128,
+        256,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "security-2",
+      "sourceSha256": "26f88c84acba5b7ba7b3b99b8049180c4504b7f8bbd506633986a3d68bfee7c5",
+      "rect": [
+        256,
+        256,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "security-3",
+      "sourceSha256": "e341266131543e38956e88227d7a02c78897ecdd48e03724ab388871d16a1b06",
+      "rect": [
+        384,
+        256,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "security-4",
+      "sourceSha256": "46ce0c7819b0173ceb230df2925e1467fd89811e7214d77388e093ca6f69e4ca",
+      "rect": [
+        512,
+        256,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "security-5",
+      "sourceSha256": "1c8a370e4b7b742b8c2a57ab577a49dcdc1efb42717fc69bb9e04dd1a0079cbb",
+      "rect": [
+        640,
+        256,
+        128,
+        128
+      ]
+    }
+  ]
+}

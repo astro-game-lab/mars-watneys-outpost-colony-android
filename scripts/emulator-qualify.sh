@@ -11,17 +11,18 @@ adb start-server
 emulator -avd colony-ci -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -accel "${EMULATOR_ACCEL:-on}" -memory 2048 -cores 2 -partition-size 2048 > captures/emulator.log 2>&1 &
 emu=$!
 cleanup() {
-  adb logcat -d -t 500 > captures/logcat.txt 2>&1 || true
-  adb emu kill >/dev/null 2>&1 || true
+  timeout 10 adb logcat -d -t 500 > captures/logcat.txt 2>&1 || true
+  timeout 10 adb emu kill >/dev/null 2>&1 || true
   kill "$emu" 2>/dev/null || true
 }
 trap cleanup EXIT
-for i in $(seq 1 300); do
-  if [[ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
-  if ! kill -0 "$emu" 2>/dev/null; then cat captures/emulator.log; exit 1; fi
+booted=0
+for i in $(seq 1 90); do
+  if [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then booted=1; break; fi
+  if ! kill -0 "$emu" 2>/dev/null || grep -q 'Unknown AVD name\|PANIC:\|Could not initialize KVM' captures/emulator.log; then cat captures/emulator.log; exit 1; fi
   sleep 3
 done
-[[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
+[[ "$booted" == 1 ]] || { tail -100 captures/emulator.log; exit 1; }
 adb shell wm size "$SIZE"
 adb shell wm density "$DENSITY"
 adb shell settings put global window_animation_scale 0

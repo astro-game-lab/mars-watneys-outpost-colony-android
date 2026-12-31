@@ -4,6 +4,7 @@ import com.astrogamelab.colony.protocol.NativeGrant
 import com.astrogamelab.colony.protocol.DeviceChallenge
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,7 +35,7 @@ class SessionManager(
         }
     }
     private suspend fun install(g:NativeGrant):NativeGrant{
-        withContext(io){store.write(g)}
+        withContext(io+NonCancellable){store.write(g)}
         grant=g;resume=null;return g
     }
     /** Starts the no-input pairing. Optional resume proves no rights by itself. */

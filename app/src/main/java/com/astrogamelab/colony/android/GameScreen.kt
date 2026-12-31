@@ -3,6 +3,7 @@ package com.astrogamelab.colony.android
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -94,6 +95,8 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     var development by remember{mutableStateOf(true)}
     val panFocus=remember{FocusRequester()}
     var notice by remember{mutableStateOf("")}
+    var inspection by remember{mutableStateOf<String?>(null)}
+    LaunchedEffect(inspection){if(inspection!=null){delay(5000);inspection=null}}
     val queue=remember{mutableStateListOf<PublicEvent>()}
     var seen by remember{mutableStateOf<EventId?>(null)}
     LaunchedEffect(w.events){
@@ -112,14 +115,15 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
         notice=""
     }
     fun back(){
-        when{pan->{pan=false;runCatching{panFocus.requestFocus()}};confirm->confirm=false;menu->menu=false;selectedPlayer!=null->selectedPlayer=null;else->confirm=true}
+        when{pan->{pan=false;runCatching{panFocus.requestFocus()}};confirm->confirm=false;menu->menu=false;selectedPlayer!=null->selectedPlayer=null;inspection!=null->inspection=null;else->confirm=true}
     }
     BackHandler{back()}
     Column(Modifier.fillMaxSize()){
         Row(Modifier.fillMaxWidth().height(ui(60)).background(TitleBrush).padding(horizontal=ui(12)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(6))){
             IconButton("menu","Menu",{menu=!menu;confirm=false})
             TextLine(GameTitle,15,true)
-            Spacer(Modifier.weight(1f))
+            Box(Modifier.weight(1f),contentAlignment=Alignment.CenterEnd){
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(ui(6)),verticalAlignment=Alignment.CenterVertically){
             if(snap!=null)for(p in snap.view.players){
                 val active=p.id==snap.view.active;val color=Color(ownerColor(snap.view,p.id))
                 var focused by remember{mutableStateOf(false)}
@@ -133,6 +137,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                     OutlineIcon("trophy",Modifier.size(ui(14)));TextLine(p.points.toString(),15,true)
                 }
             }
+            }}
             OutlineIcon("person",Modifier.size(ui(18)));TextLine(w.name,15)
         }
         Row(Modifier.fillMaxWidth().height(ui(34)).background(Panel).padding(horizontal=ui(20)),verticalAlignment=Alignment.CenterVertically){
@@ -140,7 +145,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
             if(snap!=null&&v!=null){
                 val selected=selectedPlayer
                 Spacer(Modifier.weight(1f))
-                Row(Modifier.weight(12f),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
+                Row(Modifier.weight(12f).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
                     OutlineIcon("person",Modifier.size(ui(20)),Color(ownerColor(v,selected?:v.active)))
                     Spacer(Modifier.width(ui(6)))
                     TextLine(if(selected!=null)playerDetails(snap,selected)else snap.names[v.active]+"’s turn · "+(phases[v.phase]?:"Game in progress"),15)
@@ -153,7 +158,8 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
             if(snap!=null){
                 val context=LocalContext.current
                 val sprites=remember{Sprites(context.applicationContext)}
-                val painter=remember(snap.view.revision,snap.view.config){BoardPainter(sprites,snap)}
+                val raid=remember(snap.view.geometry,snap.view.stations,snap.view.raid!=null){marauderRoute(snap.view)}
+                val painter=remember(snap.view.revision,snap.view.config,snap.names){BoardPainter(sprites,snap,raid)}
                 val density=LocalDensity.current
                 val width=with(density){maxWidth.toPx()}.toDouble()
                 val height=with(density){maxHeight.toPx()}.toDouble()
@@ -176,7 +182,12 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                         else->false
                     }
                 }
-                Box(Modifier.fillMaxSize().then(controls).pointerInput(zoomIn,scene){
+                Box(Modifier.fillMaxSize().then(controls).pointerInput(camera,snap.view.revision){
+                    detectTapGestures{tap->
+                        val at=camera.world(Point(tap.x.toDouble(),tap.y.toDouble()),width,height)
+                        inspection=inspectPublic(snap,painter.world,at)
+                    }
+                }.pointerInput(zoomIn,scene){
                     var accumulated=1f
                     detectTransformGestures{_,offset,magnification,_->
                         center=Camera(center,zoom).pan(-offset.x.toDouble(),-offset.y.toDouble(),scene,width,height).center
@@ -206,7 +217,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                     val roll=w.frame.lastDice?:snap.view.lastRoll
                     if(roll!=null&&snap.view.phase!="finished")Row(Modifier.align(Alignment.BottomEnd).padding(ui(20)),horizontalArrangement=Arrangement.spacedBy(ui(6))){
                         roll.dice.forEachIndexed{i,n->Die(n,snap.view.version in setOf(3,4)&&i==1)}
-                        roll.event?.let{ev->Box(Modifier.size(ui(44)).background(Panel),contentAlignment=Alignment.Center){TextLine(when(ev){"research"->"⚗";"commerce"->"●";"security"->"⛨";else->"☠"},34,true)}}
+                        roll.event?.let{ev->Box(Modifier.size(ui(44)).background(Color(0xff263f4f),RoundedCornerShape(ui(5))),contentAlignment=Alignment.Center){Sprite(sprites,if(ev in setOf("research","commerce","security"))"track:$ev" else "marauder.webp",38)}}
                     }
                 }
                 if(snap.view.phase=="finished"){
@@ -218,7 +229,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                     }
                 }
             }else Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){TextLine(w.message?:"Connecting…",30)}
-            if(notice.isNotBlank()||w.message!=null)Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0xff15232c)).padding(horizontal=ui(8),vertical=ui(5)),contentAlignment=Alignment.Center){TextLine(w.message?:notice,15,true,color=Accent)}
+            if(notice.isNotBlank()||w.message!=null||inspection!=null)Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0xff15232c)).padding(horizontal=ui(8),vertical=ui(5)),contentAlignment=Alignment.Center){TextLine(w.message?:inspection?:notice,15,true,color=Accent)}
             if(menu||confirm)Column(Modifier.align(Alignment.TopStart).padding(ui(10)).background(Panel).padding(ui(16)),verticalArrangement=Arrangement.spacedBy(ui(8))){
                 if(confirm){TextLine("Stop watching this game?",24);ColonyButton("Leave game",leave);ColonyButton("Back",{confirm=false})}
                 else{ColonyButton(if(costs)"Hide Building costs" else "Show Building costs",{costs=!costs;menu=false})
@@ -261,6 +272,11 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     for(r in rows){
         Row(Modifier.fillMaxWidth().heightIn(min=ui(46)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(5))){
             if(r.asset=="road")Box(Modifier.size(ui(35)),contentAlignment=Alignment.Center){Box(Modifier.width(ui(28)).height(ui(6)).background(Accent))}
+            else if(r.name=="Build Perimeter"){
+                Box(Modifier.size(ui(35)).border(ui(2),Color.White,RoundedCornerShape(ui(18))),contentAlignment=Alignment.Center){
+                    Box(Modifier.size(ui(28)).background(Color(0xff132333),RoundedCornerShape(ui(14))).border(ui(2),Color.White,RoundedCornerShape(ui(14))),contentAlignment=Alignment.Center){Sprite(s,r.asset,26)}
+                }
+            }else if(r.asset.startsWith("guardian"))Box(Modifier.size(ui(35)).background(Color(0xff152432),RoundedCornerShape(ui(18))).border(ui(2),Color.White,RoundedCornerShape(ui(18))),contentAlignment=Alignment.Center){Sprite(s,r.asset,27)}
             else Sprite(s,r.asset,35)
             TextLine(r.name,13,modifier=Modifier.weight(1f))
             Row(horizontalArrangement=Arrangement.spacedBy(ui(2))){r.recipe.forEach{resourceArt[it.toString()]?.let{a->CardCost(s,a)}}}
@@ -273,16 +289,39 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     val names=listOf(listOf("Research Lab","Data Center","Resource Network","Science Institute","Discovery Institute"),listOf("Supply Depot","Trade Center","Trade Network","Trade Reserve","Trade Exchange"),listOf("Security Office","Command Post","Guardian Corps","Operations Center","Planetary Command"))
     val benefits=listOf("Basic supply on a missed productive roll","Commodity trades at 2:1","Rank 3 promotion")
     val amounts=listOf(tracks.research,tracks.commerce,tracks.security)
-    val labels=listOf("Research","Commerce","Security");val assets=listOf("ac-data.png","ac-money.png","ac-credentials.png")
+    val labels=listOf("Research","Commerce","Security");val keys=listOf("research","commerce","security")
+    val commodities=listOf("Data","Money","Credentials");val assets=listOf("ac-data.png","ac-money.png","ac-credentials.png")
+    val colors=listOf(Color(0xff85d5b0),Color(0xfff6cc80),Color(0xff8dbef1))
+    val sites=v.buildings.values.filter{it.kind=="base"&&it.owner==id}
     for(i in 0..2){
-        val level=amounts[i]
-        Column(Modifier.fillMaxWidth().border(ui(1),Border).padding(ui(8)),verticalArrangement=Arrangement.spacedBy(ui(5))){
-            Row(verticalAlignment=Alignment.CenterVertically){Sprite(s,assets[i],25);TextLine(labels[i],18,true,Modifier.weight(1f));TextLine("Level $level/5",16,true)}
-            TextLine("CURRENT DEVELOPMENT",12);TextLine(names[i].getOrNull(level-1)?:"Not developed",17,true)
-            TextLine("Progress cards · "+if(level>0)"Red die 1–${level+1}" else "No draw",15)
-            TextLine("ACTIVE BENEFITS",12);TextLine(if(level>=3)benefits[i] else "No special ability unlocked.",15)
-            if(level<5){TextLine("NEXT UPGRADE · "+names[i][level],15,true);Row(horizontalArrangement=Arrangement.spacedBy(ui(3))){repeat(level+1){CardCost(s,assets[i])}}}
-            else TextLine("Maximum level",16,true)
+        val level=amounts[i];val k=keys[i];val claim=v.claimsByTrack[k]
+        val status=when{
+            claim?.owner==id -> if(claim.secured==true)"Secured Base" else "Base held"
+            claim?.secured==true -> "Rival Base secured"
+            sites.isEmpty() -> "Requires an Outpost"
+            level>=3&&sites.none{it.baseTrack==null}->"No free Outpost"
+            claim!=null->"Rival holds Base"
+            else->"Base unclaimed"
+        }
+        Column(Modifier.fillMaxWidth().background(Color(0xff182a35),RoundedCornerShape(ui(9))).border(ui(1),Color(0xff9b815f),RoundedCornerShape(ui(9))).padding(ui(8)),verticalArrangement=Arrangement.spacedBy(ui(4))){
+            Row(verticalAlignment=Alignment.CenterVertically){Sprite(s,"track:$k",20);Spacer(Modifier.width(ui(5)));TextLine(labels[i],14,true,Modifier.weight(1f),colors[i]);TextLine("Level $level/5",14,true,color=colors[i])}
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(5))){
+                Sprite(s,"track:"+if(level==0)k else "$k-$level",25)
+                Column(Modifier.weight(1f)){TextLine("CURRENT DEVELOPMENT",8,color=Color(0xff9eb1c4));TextLine(names[i].getOrNull(level-1)?:"Not developed",12,true,color=Accent)}
+                Column(horizontalAlignment=Alignment.End){TextLine("Progress cards",10);TextLine(if(level>0)"Red die 1–${level+1}" else "No draw",10,color=Color(0xffe7a8a5))}
+            }
+            TextLine("ACTIVE BENEFITS",9,color=Color(0xff9eb1c4));TextLine((if(level>=3)benefits[i] else "No special ability unlocked.")+" · "+status,11)
+            Box(Modifier.fillMaxWidth().height(ui(1)).background(Border))
+            if(level<5){
+                Row(verticalAlignment=Alignment.CenterVertically){
+                    TextLine("NEXT UPGRADE",9,modifier=Modifier.weight(1f),color=Color(0xff9eb1c4))
+                    Sprite(s,"track:$k-${level+1}",25);TextLine(names[i][level],12,true,color=Accent)
+                }
+                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(2))){
+                    repeat(level+1){CardCost(s,assets[i])};Spacer(Modifier.weight(1f));TextLine("${level+1} ${commodities[i]}",11)
+                }
+                TextLine(when(level){2->"Unlocks special ability";3->"Claim a Base if eligible";4->"Secure or claim the Base if eligible";else->"Requires an Outpost"},9,color=colors[i])
+            }else TextLine("Maximum level",12,true,color=Accent)
         }
     }
 }
@@ -298,4 +337,21 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     TextLine(mission?.get("objective")?.jsonPrimitive?.content?:"Reach ${v.goal?:10} VP on your turn.",17,true)
     TextLine("Habitat 1 VP · Outpost 2 VP",15)
     mission?.get("rows")?.jsonArray?.forEach{row->val pair=row.jsonArray;TextLine(pair[0].jsonPrimitive.content,15,true,color=Accent);TextLine(pair[1].jsonPrimitive.content,14,color=Color(0xffd6dfe7))}
+}
+
+private fun inspectPublic(s:PublicSnapshot,w:WorldGeometry,p:Point):String?{
+    val v=s.view
+    v.envoy?.let{if((w.tile(it.tile)+Point(41.0,-29.0)).distance(p)<22)return "Trade Envoy · "+s.names[it.owner]}
+    v.pipeline?.let{pipe->for((id,built) in pipe.sites)if((w.tile(id)+Point(41.0,-29.0)).distance(p)<22)return "Pipeline · "+if(pipe.complete)"Water flowing" else if(built)"Built, awaiting network completion" else "Ready two Guardians at this site to build."}
+    for(id in v.supplyPods?.locations.orEmpty())if(w.vertex(id).distance(p)<24)return "Supply Pod · Reach this location by a route to discover its reward."
+    for(site in v.research?.sites.orEmpty())if(w.vertex(site.at).distance(p)<26)return "Research Station · Roll ${site.number} · ${site.supply} data remaining."
+    for(e in v.encounters?.locations.orEmpty())if(w.vertex(e.vertex).distance(p)<22)return "Rogue Sentinel · Rank concealed until confrontation."
+    for((id,u) in v.units)if(w.vertex(id).distance(p)<24)return "${s.names[u.owner]} · Guardian ${u.rank} · "+if(u.ready)"Ready" else "Standby"
+    for((id,b) in v.buildings)if(w.vertex(id).distance(p)<30)return (b.owner?.let{s.names[it]}?:"Neutral")+" · "+(b.baseTrack?.let{pretty(it)+" Base"}?:if(b.kind=="base")"Outpost" else "Habitat")+(if(b.perimeter==true)" · Perimeter" else "")
+    for((id,e) in v.expedition?.rewards.orEmpty())if(w.midpoint(w.graph.edges.getValue(id)).distance(p)<24)return "Expedition reward · "+pretty(e.kind)
+    val t=v.tiles.minByOrNull{w.tile(it.id).distance(p)}?:return null
+    if(w.tile(t.id).distance(p)>75)return null
+    v.outbreak?.occupied?.get(t.id)?.let{return "Sentinels · $it on this hex. Production is blocked."}
+    val names=mapOf("P" to "Solar plains","M" to "Mineral deposits","O" to "Atmospheric processing zones","F" to "Agricultural zones","W" to "Ice fields","B" to "Barren ground","unknown" to "Unknown terrain","open" to "Open terrain","hub" to "Resource hub")
+    return (names[t.resource]?:pretty(t.resource))+(t.number?.let{" · $it"}?:"")
 }

@@ -19,17 +19,23 @@ const native=await mf.getWorker("native");
 const enc=o=>Buffer.from(JSON.stringify(o)).toString("base64url");
 const prefix=enc({alg:"RS256",kid:"test"})+"."+enc({iss:"https://test.cloudflareaccess.com",aud:["test-app"],exp:Math.floor(Date.now()/1000)+3600,email:"tester@example.invalid",sub:"test"});
 const assertion=prefix+"."+Buffer.from(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",privateKey,new TextEncoder().encode(prefix))).toString("base64url");
-let cookie="";
-const page=crypto.randomUUID(),seatProof=crypto.randomUUID();
-async function player(op,body={}){
- const r=await fetch(origin+"/api/v1/"+op,{method:"POST",headers:{Origin:origin,Cookie:cookie,"Content-Type":"application/json","X-Colony":"1","X-Colony-Page":page,"X-Colony-Seat":seatProof},body:JSON.stringify(body)});
- if(r.headers.has("set-cookie"))cookie=r.headers.get("set-cookie").split(";")[0];
- assert.equal(r.status,200);return r.json();
+function makePlayer(){
+ let cookie="";const page=crypto.randomUUID(),seatProof=crypto.randomUUID();
+ return async function player(op,body={}){
+  const r=await fetch(origin+"/api/v1/"+op,{method:"POST",headers:{Origin:origin,Cookie:cookie,"Content-Type":"application/json","X-Colony":"1","X-Colony-Page":page,"X-Colony-Seat":seatProof},body:JSON.stringify(body)});
+  if(r.headers.has("set-cookie"))cookie=r.headers.get("set-cookie").split(";")[0];assert.equal(r.status,200);return r.json();
+ };
 }
-await player("home");
-const {room:{id:publicId}}=await player("create",{seats:3,bots:["Easy","Easy"],private:false,mode:"fixed",fair:true});
-await player("start",{id:publicId});
-await player("poll",{id:publicId});
+async function game(privateGame,name){
+ const player=makePlayer();await player("home");
+ const {room:{id}}=await player("create",{seats:3,bots:["Easy","Easy"],private:privateGame,mode:"fixed",fair:true});
+ await player("start",{id});
+ if(name)await player("invite-spectator",{id,name});
+ const initial=await player("poll",{id});
+ return {player,id,initial};
+}
+const publicGame=await game(false);
+let invited=false,advanced=false;
 const server=createServer(async(req,res)=>{
  try{
   const chunks=[];for await(const data of req)chunks.push(data);
@@ -43,6 +49,9 @@ const server=createServer(async(req,res)=>{
     const payload=JSON.stringify({code:j.code,proof});
     const a=await fetch(origin+"/api/spectator/v1/device/approve",{method:"POST",headers:{Origin:origin,"X-Colony":"1","Content-Type":"application/json","Cf-Access-Jwt-Assertion":assertion},body:payload});
     assert.equal(a.status,200);
+  }
+  if(req.url.endsWith("/auth/device/status")&&r.ok&&j.name&&!invited){
+    invited=true;await game(true,j.name);await game(true,j.name);
   }
   res.writeHead(r.status,{"Content-Type":"application/json"});res.end(JSON.stringify(j));
  }catch{res.writeHead(503);res.end("{}")}
@@ -58,6 +67,14 @@ server.on("upgrade",async(req,socket,head)=>{
    upstreamSocket.addEventListener("close",()=>client.close());
    client.on("close",()=>upstreamSocket.close());
    upstreamSocket.accept();
+   if(!advanced&&new URL("https://tv.example.invalid"+req.url).searchParams.get("id")===publicGame.id){
+     advanced=true;setTimeout(async()=>{try{
+        const {player,id,initial}=publicGame;
+        const action=initial.view.actions.find(a=>a.type==="roll")??initial.view.actions[0];
+        await player("command",{id,command:{version:initial.view.version,id:"native-test-command",actor:initial.seat,revision:initial.revision,action}});
+     }catch(e){console.error("Synthetic player command failed");}},750);
+   }
+
   });
  }catch{socket.destroy()}
 });

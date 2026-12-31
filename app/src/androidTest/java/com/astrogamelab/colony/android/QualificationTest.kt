@@ -3,12 +3,15 @@ package com.astrogamelab.colony.android
 import android.content.pm.PackageManager
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.astrogamelab.colony.protocol.*
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.*
+import java.util.zip.GZIPInputStream
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,7 +33,11 @@ class QualificationTest {
         compose.onNodeWithText("Multiplayer games").assertIsDisplayed()
         compose.onNodeWithText("Accept").performClick()
         compose.runOnIdle{assertEquals("invite",watched)}
-        compose.onNodeWithText("Atlas472").performClick()
+        if(tv){
+            compose.onNodeWithText("Atlas472").performSemanticsAction(SemanticsActions.RequestFocus)
+            UiDevice.getInstance(instrumentation).pressDPadCenter()
+        }else compose.onNodeWithText("Atlas472").performClick()
+        compose.waitUntil(5000){watched=="synthetic"}
         compose.runOnIdle{assertEquals("synthetic",watched)}
     }
     @Test fun nativeGameAndControls(){
@@ -52,4 +59,29 @@ class QualificationTest {
         compose.onNodeWithText("Leave game").performClick()
         compose.runOnIdle{assertTrue(left)}
     }
+    @Test fun opensAllPublicConfigurations(){
+        val json=Json{ignoreUnknownKeys=true}
+        var state by mutableStateOf<Screen>(Screen.Loading)
+        compose.setContent{ColonyApp(state,tv,{},{},{},{})}
+        var count=0
+        for(i in 1..6){
+            val source=GZIPInputStream(instrumentation.context.assets.open("public-fixtures-$i.json.gz"))
+            val cases=source.bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}
+            for(case in cases){
+                val fixture=case.jsonObject
+                val id=fixture["id"]!!.jsonPrimitive.content
+                val snap=json.decodeFromJsonElement<PublicSnapshot>(fixture["expected"]!!)
+                compose.runOnIdle{state=Screen.Watching(id,"Nova123",FrameState(id,3,snap,lastDice=snap.view.lastRoll))}
+                compose.waitForIdle()
+                compose.onNodeWithTag("zoom-out").assertIsDisplayed()
+                compose.onNodeWithTag("zoom-out").performClick()
+                compose.waitForIdle()
+                compose.onNodeWithTag("zoom-in").assertIsDisplayed()
+                compose.onNodeWithTag("zoom-in").performClick()
+                count++
+            }
+        }
+        assertEquals(106,count)
+    }
+
 }

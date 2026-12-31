@@ -15,20 +15,25 @@ internal val resourceArt=mapOf("P" to "power.png","M" to "materials.png","O" to 
 private val terrain=mapOf("P" to "#bc722d","M" to "#a14c39","O" to "#7091ab","F" to "#58704c","W" to "#287982","B" to "#292929","barren" to "#292929","unknown" to "#ffffff","hub" to "#cd963e")
 internal class Sprites(private val context:Context){
     private val cache=mutableMapOf<String,Bitmap?>()
-    fun get(name:String):Bitmap?=cache.getOrPut(name){runCatching{context.assets.open("colony/$name").use{BitmapFactory.decodeStream(it)}}.getOrNull()}
+    fun get(name:String):Bitmap?=cache.getOrPut(name){
+        if(name.startsWith("track:")){
+            val key=name.removePrefix("track:");val rows=listOf("research","commerce","security")
+            val row=rows.indexOf(key.substringBefore('-'));val column=key.substringAfter('-',"0").toIntOrNull()?:0
+            val atlas=get("track-icons.png")
+            if(row>=0&&column in 0..5&&atlas!=null)Bitmap.createBitmap(atlas,column*128,row*128,128,128)else null
+        }else runCatching{context.assets.open("colony/$name").use{BitmapFactory.decodeStream(it)}}.getOrNull()
+    }
 }
-internal class BoardPainter(private val sprites:Sprites,private val snapshot:PublicSnapshot){
+internal class BoardPainter(private val sprites:Sprites,private val snapshot:PublicSnapshot,val raid:RaidLayout?=marauderRoute(snapshot.view)){
     val v=snapshot.view
     val world=WorldGeometry(v)
-    val raid=marauderRoute(v)
     val raidPoints=raid?.stops?.map{world.coord(it.x.toDouble(),it.y.toDouble())}.orEmpty()
     val stations=world.stations(raid?.pads.orEmpty())
     val bounds=world.bounds(raidPoints,stations)
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply{typeface=Typeface.create("sans-serif",Typeface.NORMAL)}
     private val grey=ColorMatrixColorFilter(ColorMatrix().apply{setSaturation(0f)})
     private val dark=c("#162330")
-    private fun point(p:Point)=PointF(p.x.toFloat(),p.y.toFloat())
-    private fun Canvas.line(a:Point,b:Point,color:Int,width:Float,dash:FloatArray?=null){
+        private fun Canvas.line(a:Point,b:Point,color:Int,width:Float,dash:FloatArray?=null){
         paint.reset();paint.isAntiAlias=true;paint.color=color;paint.strokeWidth=width;paint.style=Paint.Style.STROKE;paint.strokeCap=Paint.Cap.ROUND;paint.pathEffect=dash?.let{DashPathEffect(it,0f)}
         drawLine(a.x.toFloat(),a.y.toFloat(),b.x.toFloat(),b.y.toFloat(),paint);paint.pathEffect=null
     }
@@ -96,8 +101,8 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                     disc(p,24.0,c("#fff1d0"),c("#362423"));text(number.toString(),p+Point(0.0,3.0),24f,color)
                     for(j in 0 until dots)disc(p+Point((j-(dots-1)/2.0)*7,11.0),2.4,color)
                     val roll=v.lastRoll
-                    if(roll!=null&&!roll.opening&&roll.actor==(v.primary?:v.active)&&roll.dice.sum()==number&&number!=7&&infected==0&&!dry)
-                        disc(p,26.0,null,c("#ffd54d"),4f)
+                    if(roll!=null&&!roll.opening&&roll.actor==(v.primary?:v.active)&&roll.dice.sum()==number&&number!=7&&infected==0&&!dry){
+                        disc(p,24.0,c("#79fff0"),c("#173b3d"),4f);text(number.toString(),p+Point(0.0,3.0),24f,color);for(j in 0 until dots)disc(p+Point((j-(dots-1)/2.0)*7,11.0),2.4,color)}
                 }
                 if(infected>0)sentinel(p,24.0,infected)
                 if(dry)line(p+Point(-18.0,18.0),p+Point(18.0,-18.0),c("#40474a"),4f)
