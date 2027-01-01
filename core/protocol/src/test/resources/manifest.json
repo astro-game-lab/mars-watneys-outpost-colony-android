@@ -1,5 +1,5 @@
 {
-  "upstream": "7bdb82fcf2782f7f05b29ed4519f9599ce10ebd8",
+  "upstream": "dcb53e19566e580c82e842eb1a611d236a00d58a",
   "fixtures": [
     {
       "id": "base-3-fixed",
@@ -953,8 +953,8 @@
       "version": 5,
       "seats": 3,
       "mode": "variable",
-      "sha256": "c1f6fae7e2b41169fdaad77b0de6105ee911724fd92a44fdae6e0d1c2b7c3e74",
-      "steps": 52
+      "sha256": "417ba7e00a3e515ed4f08bf3577f9db52b5a41a8cd4008fc79bf915cf9b128f5",
+      "steps": 50
     },
     {
       "id": "prosperity-field-survey-4-variable",
@@ -962,8 +962,8 @@
       "version": 5,
       "seats": 4,
       "mode": "variable",
-      "sha256": "ae535d0e1b25d165c661f04432cea067d65d090d3312c4de7eaca7ad60818849",
-      "steps": 60
+      "sha256": "e815c61f6a5a6cab48903fbb78559002f267230e29fbdc18a469bde8435b1d5c",
+      "steps": 61
     },
     {
       "id": "prosperity-field-survey-5-variable",
@@ -971,8 +971,8 @@
       "version": 5,
       "seats": 5,
       "mode": "variable",
-      "sha256": "06c5b4891cc070bb1019882350f37d63907a4a22ebd22572336d2dabc4e4fe32",
-      "steps": 60
+      "sha256": "d26443a8dfa6f35b518b081045a5bdf57a260899289f167aef4a609996a7f6de",
+      "steps": 58
     },
     {
       "id": "prosperity-field-survey-6-variable",
@@ -980,8 +980,8 @@
       "version": 5,
       "seats": 6,
       "mode": "variable",
-      "sha256": "3bf4fc3b5718808c9114b71f0651ff5d962abe2c613bc972761d8edb1338464b",
-      "steps": 59
+      "sha256": "2bef91776a62841d99f2f78a24d1064ac941353aa3f60e2601007ccda16dc61a",
+      "steps": 60
     },
     {
       "id": "prosperity-canyons-3-variable",

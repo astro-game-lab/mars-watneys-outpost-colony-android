@@ -162,6 +162,7 @@ internal val LocalUiScale=compositionLocalOf{1f}
 }
 internal fun scenarioLabel(config:GameConfig):String {
     val name=config.gameType.replaceFirstChar{it.uppercase()}
+    if(config.gameType=="prosperity"&&config.scenarioId=="marauder-invasion")return "$name · Occupation"
     return if(config.scenarioId==null)name else "$name · "+config.scenarioId.orEmpty().split("-").joinToString(" "){it.replaceFirstChar{c->c.uppercase()}}
 }
 @Composable private fun HomeScreen(screen:Screen.Home,tv:Boolean,watch:(String)->Unit,reject:(String)->Unit){

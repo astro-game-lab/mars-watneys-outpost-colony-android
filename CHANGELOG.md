@@ -1,3 +1,7 @@
+## 1.1.0 RC2
+
+- Align with Colony 1.6.0 RC2: Occupation, Survey Site hexes, balanced art, small Freight facility chits, inspection feedback, outline Hauler icon and guide spacing.
+
 # 1.1.0-rc.1 — Prosperity spectator
 
 - Support all ten Colony 1.6.0 Prosperity scenarios for three through six players, including Canyon layers, Bridge markers, Survey Sites, Carriers, invasion Guardians, Haulers, and public scenario assets.

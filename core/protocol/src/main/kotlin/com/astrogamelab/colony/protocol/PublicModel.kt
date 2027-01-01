@@ -46,7 +46,7 @@ import kotlinx.serialization.json.JsonObject
 @Serializable data class Encounter(val vertex: String)
 @Serializable data class Encounters(val locations: List<Encounter>, val counts: List<Int>, val crossed: List<Boolean>)
 @Serializable data class Outbreak(val remaining: Int, val cleared: Int, val deployed: Int, val occupied: Map<String,Int>, val blockedRoads: List<String>, val blockedBuildings: List<String>)
-@Serializable data class SurveySite(val id:String,val number:Int,val edges:List<String>,val vertices:List<String>)
+@Serializable data class SurveySite(val id:String,val number:Int,val edges:List<String>,val vertices:List<String>,val center:List<Int> = emptyList())
 @Serializable data class SurveyBasin(val id:String,val numbers:List<Int>)
 @Serializable data class CarrierOrigin(val edge:String,val from:String,val to:String,val hub:String)
 @Serializable data class FreightFacility(val type:String,val center:String,val spokes:List<String>)

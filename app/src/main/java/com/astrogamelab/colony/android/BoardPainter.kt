@@ -80,8 +80,11 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                 points.zipWithNext().forEach{(a,b)->line(a,b,0xb3b58b6e.toInt(),5f)}
             }
             pg?.surveySites?.forEach{site->val at=world.surveyPoint(site)
-                sprite("prosperity/survey-site.png",at,54.0);disc(at,13.0,c("#f8e5bd"),c("#40302a"),1.5f)
-                text(site.number.toString(),at+Point(0.0,4.5),16f,c("#201a18"))
+                poly(world.surveyCorners(site),0x8c52605b.toInt(),c("#4c4c4c"),2f)
+                sprite("prosperity/survey-site.png",at,108.0);disc(at,24.0,c("#fff1d0"),c("#362423"),2f)
+                val dots=6-abs(7-site.number);val ink=if(dots==5)c("#a82216")else Color.BLACK
+                text(site.number.toString(),at+Point(0.0,3.0),24f,ink)
+                repeat(dots){j->disc(at+Point((j-(dots-1)/2.0)*7,11.0),2.4,ink)}
             }
             for(s in stations){
                 poly(listOf(s.a,s.tip,s.b),c("#926144"),c("#ffcc92"))
@@ -122,12 +125,7 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                     else -> null
                 }
                 if(facility!=null){
-                    val names=mapOf("mine" to "Mine","foundry" to "Foundry","assembly" to "Assembly Plant","logistics" to "Logistics Hub","guardian-post" to "Guardian Post","survey-basin" to "Survey Basin")
-                    val name=names[facility]?:facility
-                    sprite("prosperity/$facility.png",p+Point(0.0,-7.0),104.0)
-                    val w=(name.length*7.1).coerceIn(66.0,120.0)
-                    poly(listOf(p+Point(-w/2,37.0),p+Point(w/2,37.0),p+Point(w/2,56.0),p+Point(-w/2,56.0)),c("#293039"),c("#d4b9a5"),1f)
-                    text(name,p+Point(0.0,51.0),13f)
+                    if(pg?.facilitySites?.containsKey(t.id)!=true)sprite("prosperity/$facility.png",p,108.0)
                     if(facility=="survey-basin")pg?.surveyBasins?.find{it.id==t.id}?.numbers?.let{numbers->
                         numbers.forEachIndexed{i,n->val at=p+Point((i-(numbers.size-1)/2.0)*27,-40.0);disc(at,12.0,c("#fff1d0"),c("#362423"),1.5f);text(n.toString(),at+Point(0.0,5.0),15f,c("#221e1b"))}
                     }
@@ -155,7 +153,7 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                 val (a,b)=world.endPoints(e);line(a,b,0xbff5c199.toInt(),1.4f)
                 val p=(a+b)*.5;val owner=v.roads[e.id]?:v.rovers[e.id]
                 if(owner!=null){val color=ownerColor(v,owner);line(a,b,if(v.outbreak?.blockedRoads?.contains(e.id)==true)color and 0xffffff or 0x59000000 else color,10f)}
-                else if(!e.spoke)disc(p,3.0,c(if(pg?.bridgeSites?.contains(e.id)==true)"#4c4c4c" else "#ffdaaa"))
+                else disc(p,3.0,c(if(pg?.bridgeSites?.contains(e.id)==true)"#4c4c4c" else "#ffdaaa"))
                 v.expedition?.rewards?.get(e.id)?.let{reward->
                     disc(p,20.0,c("#192e39"),c("#e6ae6c"),3f)
                     when{reward.kind=="point"->text("+1",p+Point(0.0,6.0),18f,c("#ffc887"));reward.kind=="card"->sprite("cache.png",p,36.0);reward.resource=="any"->text("3:1",p+Point(0.0,5.0),14f);else->sprite(resourceArt[reward.resource],p,29.0)}
@@ -224,6 +222,7 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                 if(v.encounters?.locations?.any{it.vertex==vertex}==true){val used=building!=null||unit!=null;sentinel(if(used)p+Point(25.0,-25.0)else p,if(used)15.0 else 19.0,null)}
                 if(v.outbreak?.blockedBuildings?.contains(vertex)==true)restore()
             }
+            pg?.facilitySites?.values?.forEach{f->val at=world.vertex(f.center);disc(at,24.0,c("#182632"),c("#d4b9a5"),2f);sprite("prosperity/${f.type}.png",at,42.0)}
             v.freight?.haulers?.let{haulers->haulers.forEach{h->h.position?.let{position->
                 val same=haulers.filter{it.position==position}
                 val shift=if(same.size>1)Point((same.indexOf(h)-(same.size-1)/2.0)*17,-17.0)else if(position in v.buildings)Point(22.0,-19.0)else Point(0.0,0.0)

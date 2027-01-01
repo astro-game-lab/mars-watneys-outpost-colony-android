@@ -155,7 +155,7 @@ private fun validate(s: PublicSnapshot) {
             "ascendancy" -> v.version != 3 || c.scenarioId != null
             "frontier" -> c.scenarioId !in frontier || v.version != if(c.scenarioId == "sentinel-outbreak") 4 else 2
             "dominion" -> v.version != 4 || c.scenarioId !in dominion
-            "prosperity" -> v.version != 5 || c.scenarioId !in prosperity || c.mapRevision != 2026
+            "prosperity" -> v.version != 5 || c.scenarioId !in prosperity || c.mapRevision != (if(c.scenarioId=="field-survey")2027 else 2026)
             else -> true
         }) throw UnsupportedProfile()
     require(c.seats in 3..6 && c.mode in setOf("fixed","variable"))
@@ -176,7 +176,7 @@ private fun validate(s: PublicSnapshot) {
     require(v.buildings.values.all { it.owner == null || it.owner in 0 until c.seats } && v.units.values.all { it.owner in 0 until c.seats && it.rank in 1..3 })
     if(v.version==5) {
         val pg=requireNotNull(v.prosperityGeometry);val tiles=v.tiles.map{it.id}.toSet();val owners=0 until c.seats
-        require(pg.surveySites.all{it.number in 2..12 && it.edges.all{e->e in g.edges} && it.vertices.all{n->n in g.vertices}})
+        require(pg.surveySites.all{it.number in 2..12 && it.center.size==2 && it.edges.size==2 && it.vertices.size==3 && it.edges.all{e->e in g.edges} && it.vertices.all{n->n in g.vertices}})
         require(pg.surveyBasins.all{it.id in tiles && it.numbers.all{n->n in 2..12}})
         require(pg.canyonPaths.all{path->path.all{it in tiles}} && pg.bridgeSites.all{it in g.edges})
         require(pg.extraRolls.all{(t,ns)->t in tiles && ns.all{it in 2..12}})

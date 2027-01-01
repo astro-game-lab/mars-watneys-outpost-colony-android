@@ -13,6 +13,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -181,7 +183,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                 if(snap?.view?.players?.any{it.tracks!=null}==true)
                     IconButton("development",if(development)"Hide Development" else "Show Development",{development=!development;dismissMenu()},
                         graphic={Sprite(sprites,"track:research",26)})
-                if(snap?.view?.freight!=null)IconButton("development",if(haulerGuide)"Hide Hauler" else "Show Hauler",{haulerGuide=!haulerGuide;dismissMenu()},graphic={Sprite(sprites,"prosperity/hauler.png",26)})
+                if(snap?.view?.freight!=null)IconButton("hauler",if(haulerGuide)"Hide Hauler" else "Show Hauler",{haulerGuide=!haulerGuide;dismissMenu()})
             }
         }
         Row(Modifier.fillMaxWidth().height(ui(if(selectedPlayer!=null)56 else 34)).background(Panel).testTag("state-panel")
@@ -211,7 +213,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                 val hasTracks=snap.view.players.any{it.tracks!=null}
                 val hasHauler=snap.view.freight!=null
                 val guideW=336.0;val gap=42.0
-                val scene=board.copy(left=board.left-guideW-gap-(if(hasTracks)guideW+gap else 0.0),right=board.right+guideW+gap+(if(hasHauler)guideW+gap else 0.0),top=minOf(board.top,-430.0),bottom=maxOf(board.bottom,430.0))
+                val scene=board.copy(left=board.left-guideW-gap-(if(hasTracks)guideW+gap else 0.0)-(if(hasHauler)guideW+gap else 0.0),right=board.right+guideW+gap,top=minOf(board.top,-430.0),bottom=maxOf(board.bottom,430.0))
                 val zoomOut=fitCamera(scene,width,height,maxScale=if(tv)0.75*unit else .4*unit,margin=20*unit)
                 val zoom=if(zoomIn)if(tv)1.1*unit else 1.0*unit else zoomOut.scale
                 var center by remember(w.id){mutableStateOf(board.center)}
@@ -250,9 +252,9 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                             }
                         }
                     }
-                    guidePosition(board.left-gap-guideW-(if(hasTracks)guideW+gap else 0.0)){if(costs)Guide("Building costs",{costs=false}){BuildingCosts(snap.view,sprites)}else ColonyButton("Building costs",{costs=true})}
+                    guidePosition(board.left-gap-guideW-(if(hasTracks)guideW+gap else 0.0)-(if(hasHauler)guideW+gap else 0.0)){if(costs)Guide("Building costs",{costs=false}){BuildingCosts(snap.view,sprites,selectedPlayer?:snap.view.active)}else ColonyButton("Building costs",{costs=true})}
                     if(hasTracks)guidePosition(board.left-gap-guideW){if(development)Guide("Development · "+snap.names[selectedPlayer?:snap.view.active],{development=false}){Development(snap.view,selectedPlayer?:snap.view.active,sprites)}else ColonyButton("Development",{development=true})}
-                    if(hasHauler)guidePosition(board.right+gap+guideW+gap){if(haulerGuide)Guide("Hauler · "+snap.names[selectedPlayer?:snap.view.active],{haulerGuide=false}){HaulerGuide(snap.view,selectedPlayer?:snap.view.active,sprites)}else ColonyButton("Hauler",{haulerGuide=true})}
+                    if(hasHauler)guidePosition(board.left-gap-guideW-(if(hasTracks)guideW+gap else 0.0)){if(haulerGuide)Guide("Hauler · "+snap.names[selectedPlayer?:snap.view.active],{haulerGuide=false}){HaulerGuide(snap.view,selectedPlayer?:snap.view.active,sprites)}else ColonyButton("Hauler",{haulerGuide=true})}
                     guidePosition(board.right+gap){if(mission)Guide("Mission",{mission=false}){Mission(snap.view)}else ColonyButton("Mission",{mission=true})}
                     Column(Modifier.align(Alignment.BottomStart).padding(start=ui(18),bottom=ui(16)),verticalArrangement=Arrangement.spacedBy(ui(7))){
                         IconButton("zoom-in","Zoom in",{zoomIn=true},enabled=!zoomIn)
@@ -310,19 +312,29 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     val colors=if(paper!=null)listOf(Color(0xfffff8e8),paper)else listOf(Color(0xff646e77),Color(0xff343c44))
     Box(Modifier.width(ui(23)).height(ui(32)).background(Brush.verticalGradient(colors),RoundedCornerShape(ui(5))).border(ui(1),Color.White,RoundedCornerShape(ui(5))),contentAlignment=Alignment.Center){Sprite(s,asset,20)}
 }
-@Composable private fun BuildingCosts(v:PublicView,s:Sprites){
+@Composable private fun BuildingCosts(v:PublicView,s:Sprites,player:Int=v.active){
     val advanced=v.players.any{it.tracks!=null}
     data class Cost(val name:String,val asset:String,val recipe:String)
     val rows=mutableListOf(Cost("Road","road","PM"),Cost("Habitat · 1 VP","habitat.png","PMOF"),Cost("Outpost · 2 VP","base.webp","FFWWW"))
     if(v.version==2||v.version==4||v.config.scenarioId in setOf("badlands-cargo","territorial-trade"))rows+=Cost("Rover","rover.png","PO")
     if(v.prosperityGeometry?.bridgeSites?.isNotEmpty()==true)rows+=Cost("Bridge","prosperity/bridge.png","PMM")
-    if(v.invasion!=null&&!advanced)rows+=Cost("Deploy Guardian","guardian-1-standby.webp","OW")
+    // Standalone Occupation Guardians are deployed by development cards, not bought directly.
     if(advanced)rows+=listOf(Cost("Deploy / Promote Guardian","guardian-1-standby.webp","OW"),Cost("Ready Guardian","guardian-1-ready.webp","F"),Cost("Build Perimeter","base.webp","MM"))
     else rows+=Cost("Development card","cache.png","OFW")
     for(r in rows){
         Row(Modifier.fillMaxWidth().heightIn(min=ui(46)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(5))){
             if(r.asset=="road")Box(Modifier.size(ui(35)),contentAlignment=Alignment.Center){Box(Modifier.width(ui(28)).height(ui(6)).background(Accent))}
-            else if(r.name=="Build Perimeter"){
+            else if(r.name=="Bridge"){
+                Canvas(Modifier.size(ui(35))){
+                    val color=Color(ownerColor(v,player))
+                    rotate(-22f){
+                        val l=size.width*.1f;val rgt=size.width*.9f;val t=size.height*.38f;val b=size.height*.62f
+                        drawLine(color,Offset(l,t),Offset(rgt,t),strokeWidth=size.width*.065f)
+                        drawLine(color,Offset(l,b),Offset(rgt,b),strokeWidth=size.width*.065f)
+                        repeat(4){i->val x=l+(rgt-l)*i/3;drawLine(color,Offset(x,t),Offset(x,b),strokeWidth=size.width*.065f)}
+                    }
+                }
+            }else if(r.name=="Build Perimeter"){
                 Box(Modifier.size(ui(35)).border(ui(2),Color.White,RoundedCornerShape(ui(18))),contentAlignment=Alignment.Center){
                     Box(Modifier.size(ui(28)).background(Color(0xff132333),RoundedCornerShape(ui(14))).border(ui(2),Color.White,RoundedCornerShape(ui(14))),contentAlignment=Alignment.Center){Sprite(s,r.asset,26)}
                 }
@@ -405,12 +417,13 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
 private fun inspectPublic(s:PublicSnapshot,w:WorldGeometry,p:Point):String?{
     val v=s.view
     v.prosperityGeometry?.let{pg->
-        for(site in pg.surveySites)if(w.surveyPoint(site).distance(p)<24)return "Survey Site · ${site.number} produces Samples"
-        for((id,f) in pg.facilitySites)if(w.vertex(f.center).distance(p)<35)return pretty(f.type)+" · Hauler cargo pickup or delivery"
+        for(site in pg.surveySites)if(w.surveyPoint(site).distance(p)<45)return "Survey Site · ${site.number} produces Samples"
+        for((id,f) in pg.facilitySites)if(w.vertex(f.center).distance(p)<35)return (if(f.type=="assembly")"Assembly Plant" else pretty(f.type))+" · Hauler cargo pickup or delivery"
         for(id in pg.logisticsHubs)if(w.tile(id).distance(p)<35)return "Logistics Hub · Carrier route origin"
         for(id in pg.guardianPosts)if(w.tile(id).distance(p)<35)return "Guardian Post · Guardian deployment"
         for(b in pg.surveyBasins)if(w.tile(b.id).distance(p)<35)return "Survey Basin · Samples on "+b.numbers.joinToString(", ")
     }
+    for((id,n) in v.invasion?.occupation.orEmpty())if((w.tile(id)+Point(42.0,-31.0)).distance(p)<24)return "$n Marauders · "+if(n>=3)"Conquered; production is blocked" else "Produces normally"
     for((id,u) in v.invasion?.guardians.orEmpty())if(w.midpoint(w.graph.edges.getValue(id)).distance(p)<24)return s.names[u.owner]+" · Guardian ${u.rank}"
     v.envoy?.let{if((w.tile(it.tile)+Point(41.0,-29.0)).distance(p)<22)return "Trade Envoy · "+s.names[it.owner]}
     v.pipeline?.let{pipe->for((id,built) in pipe.sites)if((w.tile(id)+Point(41.0,-29.0)).distance(p)<22)return "Pipeline · "+if(pipe.complete)"Water flowing" else if(built)"Built, awaiting network completion" else "Ready two Guardians at this site to build."}

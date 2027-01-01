@@ -57,9 +57,10 @@ class WorldGeometry(val view:PublicView) {
             StationArt(a,b,apex,pos,along(if(inset)14.0 else altitude/3),pad+Point(0.0,-9.0),inset,s.resource)
         }
     }
-    fun surveyPoint(site:SurveySite):Point {
-        val center=site.vertices.map(::vertex).reduce(Point::plus)*(1.0/3)
-        return center+center*(31.0/(hypot(center.x,center.y).takeIf{it>0}?:1.0))
+    fun surveyPoint(site:SurveySite):Point = coord(site.center[0].toDouble(),site.center[1].toDouble())
+    fun surveyCorners(site:SurveySite):List<Point> {
+        val (x,y)=site.center
+        return listOf(0 to -2,1 to -1,1 to 1,0 to 2,-1 to 1,-1 to -1).map{(a,b)->coord((x+a).toDouble(),(y+b).toDouble())}
     }
     fun canyonTrack(path:List<String>):List<Point>{
         val points=path.map(::tile);val last=graph.tiles.first{it.id==path.last()}
@@ -70,7 +71,7 @@ class WorldGeometry(val view:PublicView) {
         var result=Extents(Double.POSITIVE_INFINITY,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY,Double.NEGATIVE_INFINITY)
         for(v in graph.vertices.values)result=result.include(coord(v.x.toDouble(),v.y.toDouble()),28.0)
         for(s in stationArt){result=result.include(s.chit,18.0);if(!frontier)result=result.include(s.pad,32.0)}
-        view.prosperityGeometry?.surveySites?.forEach{result=result.include(surveyPoint(it),31.0)}
+        view.prosperityGeometry?.surveySites?.forEach{result=result.include(surveyPoint(it),78.0,90.0)}
         for(s in stops)result=result.include(s,28.0)
         for((key,value) in graph.frame){if(value.size==2&&(if(key=="travel")view.travel else view.pirate)=="frame")result=result.include(coord(value[0],value[1]*3),28.0)}
         return result
