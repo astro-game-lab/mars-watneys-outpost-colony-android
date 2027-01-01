@@ -3,6 +3,12 @@ package com.astrogamelab.colony.android
 import android.content.pm.PackageManager
 import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.astrogamelab.colony.render.Point
 import com.astrogamelab.colony.render.WorldGeometry
 import androidx.compose.ui.test.*
@@ -28,6 +34,19 @@ class QualificationTest {
     @get:Rule val compose=createAndroidComposeRule<FixtureActivity>()
     private val instrumentation=InstrumentationRegistry.getInstrumentation()
     private val tv=instrumentation.targetContext.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    private fun renderedMapPixels(viewport:SemanticsNodeInteraction):IntArray{
+        // Compose's PixelCopy/window force-redraw can transiently time out on a freshly
+        // attached emulator surface. Retry ONLY that capture failure once, never an
+        // assertion, geometry mismatch or pixel comparison.
+        val image=try{viewport.captureToImage()}catch(e:ComposeTimeoutException){
+            if(e.stackTrace.none{it.className=="androidx.compose.ui.test.android.WindowCapture_androidKt"&&it.methodName=="forceRedraw"})throw e
+            compose.waitForIdle()
+            viewport.captureToImage()
+        }
+        val bmp=image.asAndroidBitmap()
+        val x=bmp.width/4;val y=bmp.height/3;val width=bmp.width/2;val height=bmp.height/3
+        return IntArray(width*height).also{bmp.getPixels(it,0,width,x,y,width,height)}
+    }
     private fun capture(name:String){
         val dir=InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
             ?:instrumentation.targetContext.externalMediaDirs.firstOrNull()
@@ -134,13 +153,8 @@ class QualificationTest {
             assertEquals("canvas moved",canvasBounds,canvas.fetchSemanticsNode().boundsInRoot)
             assertEquals("persistent state row moved",stateBounds,turnPanel.fetchSemanticsNode().boundsInRoot)
         }
-        fun lowerMapPixels():IntArray{
-            val bmp=viewport.captureToImage().asAndroidBitmap()
-            // Below the transient panel, compare the actual rendered map pixels, not just the
-            // Compose layout. The base game has no selected-player development guide.
-            val x=bmp.width/4;val y=bmp.height/3;val width=bmp.width/2;val height=bmp.height/3
-            return IntArray(width*height).also{bmp.getPixels(it,0,width,x,y,width,height)}
-        }
+        // Below the transient panel, compare actual rendered pixels, not just layout.
+        fun lowerMapPixels()=renderedMapPixels(viewport)
         fun activate(node:SemanticsNodeInteraction){
             if(tv){
                 node.performSemanticsAction(SemanticsActions.RequestFocus)
@@ -208,6 +222,44 @@ class QualificationTest {
         compose.waitUntil(5000){compose.onAllNodesWithTag("event-panel").fetchSemanticsNodes().isEmpty()}
         checkBounds()
         assertArrayEquals(before,lowerMapPixels())
+    }
+    @Test fun collapsedViewportRecoversWithoutLosingPanOrZoom(){
+        val snap=instrumentation.context.assets.open("base-snapshot.json").bufferedReader().use{Json{ignoreUnknownKeys=true}.decodeFromString<PublicSnapshot>(it.readText())}
+        val frame=FrameState("resize",3,snap,lastDice=snap.view.lastRoll)
+        val state=Screen.Watching("resize","Nova123",frame)
+        var collapsed by mutableStateOf(true)
+        compose.setContent{
+            Box(Modifier.fillMaxSize()){
+                Box(if(collapsed)Modifier.fillMaxWidth().height(20.dp)else Modifier.fillMaxSize()){
+                    ColonyApp(state,tv,{},{},{},{})
+                }
+            }
+        }
+        val canvas=compose.onNodeWithTag("map-canvas")
+        canvas.assertDoesNotExist()
+        compose.runOnIdle{collapsed=false}
+        canvas.assertIsDisplayed()
+        if(tv){
+            compose.onNodeWithTag("pan").performClick()
+            UiDevice.getInstance(instrumentation).apply{pressDPadRight();pressBack()}
+        }else canvas.performTouchInput{swipe(center,center.copy(x=center.x-width*.18f),250)}
+        val viewport=compose.onNodeWithTag("map-viewport").assertIsDisplayed()
+        val before=renderedMapPixels(viewport)
+        val bounds=canvas.fetchSemanticsNode().boundsInRoot
+        compose.runOnIdle{collapsed=true}
+        canvas.assertDoesNotExist()
+        compose.runOnIdle{collapsed=false}
+        canvas.assertIsDisplayed()
+        assertEquals(bounds,canvas.fetchSemanticsNode().boundsInRoot)
+        assertArrayEquals("Panned map must survive collapsed layout",before,renderedMapPixels(viewport))
+        compose.onNodeWithTag("zoom-out").assertIsEnabled().performClick()
+        val overview=renderedMapPixels(viewport)
+        compose.runOnIdle{collapsed=true}
+        canvas.assertDoesNotExist()
+        compose.runOnIdle{collapsed=false}
+        canvas.assertIsDisplayed()
+        compose.onNodeWithTag("zoom-in").assertIsEnabled()
+        assertArrayEquals("Overview camera must survive collapsed layout",overview,renderedMapPixels(viewport))
     }
     @Test fun publicVpAndFinishModalExitsPan(){
         val raw=instrumentation.context.assets.open("base-snapshot.json").bufferedReader().use{Json{ignoreUnknownKeys=true}.decodeFromString<PublicSnapshot>(it.readText())}

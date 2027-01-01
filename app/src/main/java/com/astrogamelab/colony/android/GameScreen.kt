@@ -204,13 +204,17 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                 val height=with(density){maxHeight.toPx()}.toDouble()
                 val unit=LocalUiScale.current*density.density.toDouble()
                 val board=painter.bounds
+                // Android may briefly report a collapsed viewport during rotation, inset
+                // changes or activity transitions. Do not fit an invalid camera, and keep
+                // the pan center in composition so it survives that transient measurement.
+                var center by remember(w.id){mutableStateOf(board.center)}
+                if(!canFitCamera(width,height,20*unit))return@BoxWithConstraints
                 val hasTracks=snap.view.players.any{it.tracks!=null}
                 val hasHauler=snap.view.freight!=null
                 val guideW=336.0;val gap=42.0
                 val scene=board.copy(left=board.left-guideW-gap-(if(hasTracks)guideW+gap else 0.0)-(if(hasHauler)guideW+gap else 0.0),right=board.right+guideW+gap,top=minOf(board.top,-430.0),bottom=maxOf(board.bottom,430.0))
                 val zoomOut=fitCamera(scene,width,height,maxScale=if(tv)0.75*unit else .4*unit,margin=20*unit)
                 val zoom=if(zoomIn)if(tv)1.1*unit else 1.0*unit else zoomOut.scale
-                var center by remember(w.id){mutableStateOf(board.center)}
                 val camera=Camera(center,zoom).pan(0.0,0.0,scene,width,height)
                 fun move(dx:Double,dy:Double){center=camera.pan(dx,dy,scene,width,height).center}
                 val controls=Modifier.onPreviewKeyEvent{e->

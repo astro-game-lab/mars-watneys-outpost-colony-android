@@ -25,8 +25,11 @@ data class Camera(val center:Point,val scale:Double) {
         return copy(center=Point(clamp(wanted.x,scene.left,scene.right,width/2/scale),clamp(wanted.y,scene.top,scene.bottom,height/2/scale)))
     }
 }
+/** A transient Android measurement may not yet leave enough room for the fitted camera. */
+fun canFitCamera(width:Double,height:Double,margin:Double):Boolean =
+    width.isFinite()&&height.isFinite()&&margin.isFinite()&&margin>=0.0&&width>margin*2&&height>margin*2
 fun fitCamera(scene:Extents,width:Double,height:Double,maxScale:Double,margin:Double=32.0):Camera {
-    require(width>margin*2&&height>margin*2&&scene.width>0&&scene.height>0)
+    require(canFitCamera(width,height,margin)&&scene.width>0&&scene.height>0)
     return Camera(scene.center,min(maxScale,min((width-2*margin)/scene.width,(height-2*margin)/scene.height)))
 }
 class WorldGeometry(val view:PublicView) {

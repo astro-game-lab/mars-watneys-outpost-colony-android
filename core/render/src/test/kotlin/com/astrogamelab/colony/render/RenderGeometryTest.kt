@@ -8,6 +8,17 @@ import org.junit.Test
 
 class RenderGeometryTest {
     private val json=Json{ignoreUnknownKeys=true}
+    @Test fun cameraRequiresUsableViewportWithoutChangingValidFit(){
+        for((w,h) in listOf(0.0 to 900.0,900.0 to 0.0,40.0 to 500.0,500.0 to 40.0,39.0 to 39.0,Double.NaN to 500.0,500.0 to Double.POSITIVE_INFINITY)){
+            assertFalse("Transient viewport $w x $h",canFitCamera(w,h,20.0))
+        }
+        assertTrue(canFitCamera(41.0,41.0,20.0))
+        assertTrue(canFitCamera(1920.0,966.0,20.0))
+        val scene=Extents(-900.0,-450.0,900.0,450.0)
+        val camera=fitCamera(scene,1920.0,966.0,1.1,20.0)
+        assertEquals(scene.center,camera.center)
+        assertEquals(minOf(1.1,1880.0/1800.0,926.0/900.0),camera.scale,1e-9)
+    }
     @Test fun everyLogisticsHubArrowPointsToItsFixedCarrierOrigin(){
         val cases=(1..9).flatMap{i->
             GZIPInputStream(javaClass.getResourceAsStream("/public-fixtures-$i.json.gz")!!).bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}
