@@ -170,6 +170,41 @@ class QualificationTest {
             compose.onNodeWithText("$n $labels",substring=true).assertIsDisplayed()
         }
     }
+    @Test fun carrierArtRemainsUprightAcrossEdgeDirections(){
+        val raw=instrumentation.context.assets.open("base-snapshot.json").bufferedReader().use{Json{ignoreUnknownKeys=true}.decodeFromString<PublicSnapshot>(it.readText())}
+        val v=raw.view.copy(stations=emptyList(),buildings=emptyMap(),roads=emptyMap(),rovers=emptyMap(),units=emptyMap())
+        val geometry=WorldGeometry(v)
+        fun angle(e:Edge):Int{
+            val (a,b)=geometry.endPoints(e)
+            return ((Math.round(Math.toDegrees(kotlin.math.atan2(b.y-a.y,b.x-a.x))).toInt()%180)+180)%180
+        }
+        val edges=geometry.graph.edges.values.filter{it.tiles.size==2}.distinctBy(::angle)
+        assertEquals("Three hex edge orientations",3,edges.size)
+        val sprites=Sprites(instrumentation.targetContext)
+        val art=requireNotNull(sprites.get("prosperity/carrier.png"))
+        // The center crop lies completely inside the opaque chit, so terrain and edges never
+        // influence this comparison. Include reversed endpoint ordering to catch inverted art.
+        val reference=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888)
+        val upright=android.graphics.Canvas(reference)
+        val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+        paint.color=android.graphics.Color.parseColor("#28343c")
+        upright.drawCircle(32f,32f,14.25f,paint)
+        upright.drawBitmap(art,null,android.graphics.RectF(18.5f,18.5f,45.5f,45.5f),paint)
+        for(edge in edges)for(reverse in listOf(false,true)){
+            val e=if(reverse)edge.copy(ends=edge.ends.reversed())else edge
+            val graph=v.geometry.copy(edges=v.geometry.edges+(e.id to e))
+            val snapshot=raw.copy(view=v.copy(geometry=graph,carriers=Carriers(0,listOf(CarrierPiece(e.id,e.ends[0],e.ends[1])))))
+            val painter=BoardPainter(sprites,snapshot,raid=null)
+            val bitmap=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888)
+            painter.draw(android.graphics.Canvas(bitmap),com.astrogamelab.colony.render.Camera(painter.world.midpoint(e),1.0),64f,64f)
+            var difference=0L
+            for(y in 24 until 40)for(x in 24 until 40){
+                val a=reference.getPixel(x,y);val b=bitmap.getPixel(x,y)
+                for(shift in listOf(0,8,16))difference+=kotlin.math.abs((a shr shift and 255)-(b shr shift and 255)).toLong()
+            }
+            assertTrue("Carrier artwork rotated at edge ${e.id}, angle ${angle(e)}, reversed=$reverse (pixel error $difference)",difference<16*16*3L*2)
+        }
+    }
     @Test fun routeCostIconsShareFixedOrange(){
         compose.setContent{Row{CostRouteIcon(false);CostRouteIcon(true)}}
         for(tag in listOf("road-cost-icon","bridge-cost-icon")){

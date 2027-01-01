@@ -2,6 +2,7 @@
 
 - Synchronize with Colony 1.6.0 RC5. Public player information, event notices, map inspection, lobby counts and guide costs use singular labels for one and plural labels for zero or multiple. Count-invariant abbreviations and commodity names remain unchanged.
 - Add JVM and native Compose regression coverage for zero, one and multiple counts in the actual spectator player panel.
+- Keep the Carrier's circular board chit artwork upright at every edge orientation, matching other circular chits and the web UI.
 
 ## 1.1.0 RC4
 

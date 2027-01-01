@@ -161,7 +161,9 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                 v.bridges[e.id]?.let{id->disc(p,14.25,c("#152331"),ownerColor(v,id),3f);sprite("prosperity/bridge.png",p,27.0)}
                 if(v.carriers?.pieces?.any{it.edge==e.id}==true){
                     disc(p,14.25,c("#28343c"),c("#e1cdb7"),3f)
-                    save();rotate((atan2(b.y-a.y,b.x-a.x)*180/PI).toFloat(),p.x.toFloat(),p.y.toFloat());sprite("prosperity/carrier.png",p,27.0);restore()
+                    // A Carrier is a neutral circular chit, not a direction-indicating route.
+                    // Match other circular chits: keep its artwork upright at every edge.
+                    sprite("prosperity/carrier.png",p,27.0)
                 }
                 v.invasion?.guardians?.get(e.id)?.let{unit->
                     disc(p,23*.82,c("#152432"),ownerColor(v,unit.owner),4f*.82f)
