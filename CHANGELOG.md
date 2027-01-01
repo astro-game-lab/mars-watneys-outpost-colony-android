@@ -1,3 +1,8 @@
+## 1.1.0 RC4
+
+- Synchronize public resource and commodity guide illustrations with Colony 1.6.0 RC4's approved card palette and inner artwork clearance, retaining the existing compact guide dimensions.
+- Player holding stacks and card-selection interactions are web-player features. Android remains a public spectator only, with no private holdings or game actions; add explicit protocol regression coverage.
+
 ## 1.1.0 RC3
 
 - Match the web fixed-orange Road and Bridge guide artwork and singular/plural Marauder inspection and capture messages.

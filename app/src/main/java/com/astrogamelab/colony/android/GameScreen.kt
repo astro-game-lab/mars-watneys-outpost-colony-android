@@ -312,10 +312,30 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     val bitmap=remember(name){s.get(name)?.asImageBitmap()}
     if(bitmap!=null)Image(bitmap,null,Modifier.size(ui(size)))else Spacer(Modifier.size(ui(size)))
 }
-@Composable private fun CardCost(s:Sprites,asset:String){
-    val paper=mapOf("power.png" to Color(0xffcda36b),"materials.png" to Color(0xffc6a79a),"oxygen.png" to Color(0xffb4cbd6),"food.png" to Color(0xffa6bf89),"water.png" to Color(0xff8ac9ca))[asset]
-    val colors=if(paper!=null)listOf(Color(0xfffff8e8),paper)else listOf(Color(0xff646e77),Color(0xff343c44))
-    Box(Modifier.width(ui(23)).height(ui(32)).background(Brush.verticalGradient(colors),RoundedCornerShape(ui(5))).border(ui(1),Color.White,RoundedCornerShape(ui(5))),contentAlignment=Alignment.Center){Sprite(s,asset,20)}
+// Public recipe illustrations only. The spectator never receives or renders the
+// player's hand; retain the compact guide size while matching the card palette
+// and keeping artwork clear of both the outline and inset frame.
+@Composable internal fun CardCost(s:Sprites,asset:String){
+    val palette=when(asset){
+        "power.png"->Color(0xffe9bd68) to Color(0xfffff2c6)
+        "materials.png"->Color(0xffd68f78) to Color(0xffffe1d7)
+        "oxygen.png"->Color(0xff8eb6e7) to Color(0xffedf6ff)
+        "food.png"->Color(0xff9aca88) to Color(0xffedf8d5)
+        "water.png"->Color(0xff72d7d8) to Color(0xffe3ffff)
+        else->null
+    }
+    val colors=if(palette!=null)listOf(Color(0xfffff8e8),palette.first)else listOf(Color(0xff646e77),Color(0xff343c44))
+    val frame=palette?.second?:Color(0xffe7e9eb)
+    Box(Modifier.width(ui(23)).height(ui(32)).testTag("cost-card-$asset")
+        .background(Brush.linearGradient(colors),RoundedCornerShape(ui(5)))
+        .border(ui(1),Color(0xff142331),RoundedCornerShape(ui(5)))
+        .padding(ui(1)),contentAlignment=Alignment.Center){
+        Box(Modifier.fillMaxSize().border(ui(1),frame,RoundedCornerShape(ui(4))),contentAlignment=Alignment.Center){
+            // 23 - 16 = 7; centered artwork leaves 3.5 units each side,
+            // including two frame strokes and more than one clear unit.
+            Box(Modifier.size(ui(16)).testTag("cost-art-$asset"),contentAlignment=Alignment.Center){Sprite(s,asset,16)}
+        }
+    }
 }
 // The cost-card illustration is neutral; board route colors remain player-owned.
 @Composable internal fun CostRouteIcon(bridge:Boolean){

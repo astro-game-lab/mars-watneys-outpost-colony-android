@@ -166,6 +166,31 @@ class QualificationTest {
         }
         capture("rc3-route-cost-icons")
     }
+    @Test fun publicGuideCostCardsHaveCommonGeometryAndClearArtwork(){
+        val assets=listOf("power.png","materials.png","oxygen.png","food.png","water.png",
+            "ac-data.png","ac-money.png","ac-credentials.png")
+        val sprites=Sprites(instrumentation.targetContext)
+        compose.setContent{Row{assets.forEach{CardCost(sprites,it)}}}
+        val reference=compose.onNodeWithTag("cost-card-${assets.first()}",useUnmergedTree=true)
+            .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        for(asset in assets){
+            assertNotNull("missing asset $asset",sprites.get(asset))
+            val card=compose.onNodeWithTag("cost-card-$asset",useUnmergedTree=true)
+                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val art=compose.onNodeWithTag("cost-art-$asset",useUnmergedTree=true)
+                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertEquals(reference.width,card.width,1f)
+            assertEquals(reference.height,card.height,1f)
+            // Three logical units from the outer edge: two frame strokes plus
+            // one clear unit. Allow at most one physical pixel for DP rounding.
+            val clearance=card.width*3f/23f-1f
+            assertTrue("$asset left clearance",art.left-card.left>=clearance)
+            assertTrue("$asset right clearance",card.right-art.right>=clearance)
+            assertTrue("$asset top clearance",art.top-card.top>=clearance)
+            assertTrue("$asset bottom clearance",card.bottom-art.bottom>=clearance)
+        }
+        capture("rc4-public-guide-cost-cards")
+    }
     @Test fun opensAllPublicConfigurations(){
         val json=Json{ignoreUnknownKeys=true}
         var state by mutableStateOf<Screen>(Screen.Loading)
