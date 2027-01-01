@@ -1,3 +1,10 @@
+## 1.1.0 — Prosperity
+
+- Owner accepted RC7 on January 1, 2027. The stable version includes all RC1–RC7 changes below and retains the same package ID and signing identity for in-place upgrades.
+- Support the ten Prosperity scenarios in Colony 1.6.0, including all 3–6-player configurations, with native read-only spectating and the v5 public state projection.
+- Include the approved board art, Carrier origin chevrons and upright chits, consistent guide cards, pluralized public counts, and fixed top-panel overlays that preserve the map camera.
+- Retain private invitation and public game discovery, secure QR authorization, native TV remote and phone/tablet touch navigation, and spectator-only privacy boundaries.
+
 ## 1.1.0 RC7
 
 - Synchronize with Colony 1.6.0 RC7.
