@@ -181,7 +181,7 @@ internal fun scenarioLabel(config:GameConfig):String {
                     val invite=invites[index]
                     Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(ui(12))).padding(ui(12)),verticalArrangement=Arrangement.spacedBy(ui(8))){
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(8))){
-                            TextLine("${invite.inviter?:invite.host} invited you to spectate · ${invite.config.seats} seats · "+scenarioLabel(invite.config)+" · "+(if(invite.config.mode=="fixed")"Standard layout" else "Random layout"),15,modifier=Modifier.weight(1f))
+                            TextLine("${invite.inviter?:invite.host} invited you to spectate · ${countLabel(invite.config.seats,"seat")} · "+scenarioLabel(invite.config)+" · "+(if(invite.config.mode=="fixed")"Standard layout" else "Random layout"),15,modifier=Modifier.weight(1f))
                             if(invites.size>1){
                                 ColonyButton("‹",{inviteIndex=(index-1).coerceAtLeast(0)},enabled=index>0)
                                 TextLine("${index+1} of ${invites.size}",14,color=Accent)
@@ -208,7 +208,7 @@ internal fun scenarioLabel(config:GameConfig):String {
                             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(ui(4))){
                                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(4))){if(game.`private`)OutlineIcon("lock",Modifier.size(ui(15)),Accent);TextLine(game.host,15,true,color=Accent)}
                                 TextLine(scenarioLabel(game.config),15,true)
-                                TextLine("${game.config.seats} PLAYERS · "+(if(game.config.mode=="fixed")"STANDARD LAYOUT" else "RANDOM LAYOUT"),13)
+                                TextLine("${countLabel(game.config.seats,"PLAYER","PLAYERS")} · "+(if(game.config.mode=="fixed")"STANDARD LAYOUT" else "RANDOM LAYOUT"),13)
                             }
                             TextLine(if(game.inviteStatus=="pending")"Invited" else "In progress",14,true,color=Accent)
                         }

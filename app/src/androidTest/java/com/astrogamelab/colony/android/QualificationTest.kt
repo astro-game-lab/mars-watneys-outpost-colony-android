@@ -152,6 +152,24 @@ class QualificationTest {
         }else leave.performClick()
         compose.waitUntil(5000){left}
     }
+    @Test fun publicPlayerPanelPluralizesCounts(){
+        val raw=instrumentation.context.assets.open("base-snapshot.json").bufferedReader().use{Json{ignoreUnknownKeys=true}.decodeFromString<PublicSnapshot>(it.readText())}
+        fun watching(n:Int):Screen.Watching{
+            val players=raw.view.players.map{
+                if(it.id==0)it.copy(vpCards=n,inventory=it.inventory.copy(road=15-n,habitat=5-n,base=4-n),played=List(n){"guardian"}) else it
+            }
+            val snap=raw.copy(view=raw.view.copy(players=players,phase="action"))
+            return Screen.Watching("counts","Nova123",FrameState("counts",n.toLong()+1,snap))
+        }
+        var state by mutableStateOf<Screen>(watching(0))
+        compose.setContent{ColonyApp(state,tv,{},{},{},{})}
+        compose.onNodeWithTag("player-0").performClick()
+        for(n in 0..2){
+            compose.runOnIdle{state=watching(n)}
+            val labels=if(n==1)"VP card · 1 Habitat · 1 Outpost · 1 Road · 1 Guardian" else "VP cards · $n Habitats · $n Outposts · $n Roads · $n Guardians"
+            compose.onNodeWithText("$n $labels",substring=true).assertIsDisplayed()
+        }
+    }
     @Test fun routeCostIconsShareFixedOrange(){
         compose.setContent{Row{CostRouteIcon(false);CostRouteIcon(true)}}
         for(tag in listOf("road-cost-icon","bridge-cost-icon")){

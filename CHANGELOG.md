@@ -1,3 +1,8 @@
+## 1.1.0 RC5
+
+- Synchronize with Colony 1.6.0 RC5. Public player information, event notices, map inspection, lobby counts and guide costs use singular labels for one and plural labels for zero or multiple. Count-invariant abbreviations and commodity names remain unchanged.
+- Add JVM and native Compose regression coverage for zero, one and multiple counts in the actual spectator player panel.
+
 ## 1.1.0 RC4
 
 - Synchronize public resource and commodity guide illustrations with Colony 1.6.0 RC4's approved card palette and inner artwork clearance, retaining the existing compact guide dimensions.

@@ -40,28 +40,29 @@ import kotlin.math.min
 
 private val phases=mapOf("roll" to "Waiting to roll","action" to "Build, play cards or trade","initialHabitat" to "Placing starting Habitat","initialRoad" to "Placing starting route","start" to "Opening dice","discard" to "Resolving discard choices","trade" to "Trading","pirate" to "Moving the Space Pirate","finished" to "Game complete")
 private val projects=listOf("Radiation Shield","Terrain Bridge","Crew Centre","Logistics Terminal","Command Centre","Navigation Beacon","Research Archive")
-internal fun marauderCount(n:Int)="$n "+if(n==1)"Marauder" else "Marauders"
+internal fun countLabel(n:Int,singular:String,plural:String=singular+"s")="$n "+if(n==1||n==-1)singular else plural
+internal fun marauderCount(n:Int)=countLabel(n,"Marauder")
 private fun pretty(s:String)=s.replace("-"," ").replaceFirstChar{it.uppercase()}
 internal fun playerDetails(s:PublicSnapshot,id:Int):String{
     val v=s.view;val p=v.players[id];val i=p.inventory
-    val parts=mutableListOf(s.names[id],"${p.points} VP","${5-(i.habitat?:5)-(if((v.fleet?.lanes?.getOrNull(id)?.lairs?:0)>0)1 else 0)} Habitats","${(if(v.config.scenarioId=="dwindling-reserves"&&v.config.gameType=="dominion")8 else 4)-(i.base?:4)} Outposts","${15-(i.road?:15)} Roads")
-    p.vpCards?.let{parts.add(2,"$it VP cards")}
-    if(v.version==2||v.version==4||v.config.scenarioId in setOf("badlands-cargo","territorial-trade"))parts+="${15-(i.rover?:15)} Rovers"
-    p.tracks?.let{parts+=listOf("Research ${it.research}","Commerce ${it.commerce}","Security ${it.security}","${p.defender?:0} defence VP","${v.units.values.count{u->u.owner==id}} Guardians")}
-    if(p.tracks==null)parts+="${p.played.size} Guardians"
+    val parts=mutableListOf(s.names[id],"${p.points} VP",countLabel(5-(i.habitat?:5)-(if((v.fleet?.lanes?.getOrNull(id)?.lairs?:0)>0)1 else 0),"Habitat"),countLabel((if(v.config.scenarioId=="dwindling-reserves"&&v.config.gameType=="dominion")8 else 4)-(i.base?:4),"Outpost"),countLabel(15-(i.road?:15),"Road"))
+    p.vpCards?.let{parts.add(2,countLabel(it,"VP card"))}
+    if(v.version==2||v.version==4||v.config.scenarioId in setOf("badlands-cargo","territorial-trade"))parts+=countLabel(15-(i.rover?:15),"Rover")
+    p.tracks?.let{parts+=listOf("Research ${it.research}","Commerce ${it.commerce}","Security ${it.security}","${p.defender?:0} defence VP",countLabel(v.units.values.count{u->u.owner==id},"Guardian"))}
+    if(p.tracks==null)parts+=countLabel(p.played.size,"Guardian")
     v.progress?.getOrNull(id)?.awards?.takeIf{it.isNotEmpty()}?.let{parts+=it.joinToString(" "){a->pretty(a)}}
     v.projects?.getOrNull(id)?.let{parts+="${projects.getOrElse(it.id){"Project"}} level ${it.level}"}
-    v.fleet?.lanes?.getOrNull(id)?.let{parts+="${it.armour.size} Armoured · ${it.lairs} defences"}
+    v.fleet?.lanes?.getOrNull(id)?.let{parts+="${it.armour.size} Armoured · "+countLabel(it.lairs,"defence","defences")}
     v.expedition?.let{parts+="${it.points[id]} reward VP"}
     v.research?.let{parts+="${it.data[id]} Research data"}
-    v.supplyPods?.let{parts+="${it.secured[id]} secured Supply Pods"}
-    v.encounters?.let{parts+="${it.counts[id]} Sentinels cleared"}
+    v.supplyPods?.let{parts+=countLabel(it.secured[id],"secured Supply Pod")}
+    v.encounters?.let{parts+=countLabel(it.counts[id],"Sentinel")+" cleared"}
     v.pipeline?.let{parts+="${it.credits[id]} pipeline VP"}
-    v.creditStatus?.let{parts+="${it.balances[id]} Credits"+(it.wealth[id]?.let{status->" · $status"}?:"")}
+    v.creditStatus?.let{parts+=countLabel(it.balances[id],"Credit")+(it.wealth[id]?.let{status->" · $status"}?:"")}
     v.survey?.takeIf{it.contaminatedHolder==id}?.let{parts+="Contaminated Sample · target ${it.winTargets[id]} VP"}
-    if(v.prosperityGeometry?.bridgeSites?.isNotEmpty()==true)parts+="${v.bridges.values.count{it==id}} Bridges"
-    v.invasion?.let{parts+="${it.captured[id]} Captured "+if(it.captured[id]==1)"Marauder" else "Marauders";parts+="${it.guardians.values.count{u->u.owner==id}} deployed Guardians"}
-    v.freight?.haulers?.getOrNull(id)?.let{parts+="Hauler level ${it.level} · ${it.delivered} deliveries"}
+    if(v.prosperityGeometry?.bridgeSites?.isNotEmpty()==true)parts+=countLabel(v.bridges.values.count{it==id},"Bridge")
+    v.invasion?.let{parts+=countLabel(it.captured[id],"Captured Marauder");parts+=countLabel(it.guardians.values.count{u->u.owner==id},"deployed Guardian")}
+    v.freight?.haulers?.getOrNull(id)?.let{parts+="Hauler level ${it.level} · "+countLabel(it.delivered,"delivery","deliveries")}
     if(v.route==id)parts+=if(v.version==1||v.version==3)"Longest Road" else "Longest route"
     if(v.army==id)parts+="Largest Army"
     return parts.joinToString(" · ")
@@ -93,15 +94,15 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
         "pipelineComplete"->"Pipeline network complete · Food production restored"
         "encounterCleared"->"$actor cleared a Sentinel"
         "contamination"->"$actor received the Contaminated Sample"
-        "credits"->"$actor · Credits "+(if((n("change")?:0)>0)"+" else "")+str("change")
+        "credits"->"$actor · "+(if((n("change")?:0)>0)"+" else "")+countLabel(n("change")?:0,"Credit")
         "carrier"->"Carrier placed"
-        "invasion"->"Marauders · ${str("occupied")} occupied hexes"
+        "invasion"->"Marauders · "+countLabel(n("occupied")?:0,"occupied hex","occupied hexes")
         "capture"->"$actor captured "+marauderCount(n("change")?:0)
         "haulerUpgrade"->"$actor · Hauler level ${str("level")}"
         "cargoDelivery"->"$actor · Cargo delivered (${str("count")})"
-        "outbreak"->"Sentinels · ${str("deployed")} deployed · ${str("cleared")} cleared"
+        "outbreak"->countLabel(n("deployed")?:0,"Sentinel")+" deployed · "+countLabel(n("cleared")?:0,"Sentinel")+" cleared"
         "convoy"->"Pirate convoy · Power ${str("power")}"+if(str("safe")=="true")" · Safe stop" else ""
-        "outpostBattle"->"${name(n("id"))} · Pirate Outpost encounter · "+if((n("lost")?:0)>0)"Rovers lost: ${str("lost")}" else "Defence removed"
+        "outpostBattle"->"${name(n("id"))} · Pirate Outpost encounter · "+if((n("lost")?:0)>0)countLabel(n("lost")?:0,"Rover")+" lost" else "Defence removed"
         else->""
     }
 }
@@ -413,7 +414,7 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                     Sprite(s,"track:$k-${level+1}",25);TextLine(names[i][level],12,true,color=Accent)
                 }
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(2))){
-                    repeat(level+1){CardCost(s,assets[i])};Spacer(Modifier.weight(1f));TextLine("${level+1} ${commodities[i]}",11)
+                    repeat(level+1){CardCost(s,assets[i])};Spacer(Modifier.weight(1f));TextLine(countLabel(level+1,if(i==2)"Credential" else commodities[i],commodities[i]),11)
                 }
                 TextLine(when(level){2->"Unlocks special ability";3->"Claim a Base if eligible";4->"Secure or claim the Base if eligible";else->"Requires an Outpost"},9,color=colors[i])
             }else TextLine("Maximum level",12,true,color=Accent)
@@ -423,9 +424,9 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
 @Composable private fun HaulerGuide(v:PublicView,id:Int,s:Sprites){
     val h=v.freight?.haulers?.getOrNull(id)?:return
     Row(verticalAlignment=Alignment.CenterVertically){Sprite(s,"prosperity/hauler.png",44);TextLine("Level ${h.level} / 5",18,true)}
-    TextLine("Movement points: ${h.movement}",15)
-    TextLine("Delivery reward: ${h.deliveryReward} Credits",15)
-    TextLine("Deliveries: ${h.delivered}",15)
+    TextLine("Movement: "+countLabel(h.movement,"point"),15)
+    TextLine("Delivery reward: "+countLabel(h.deliveryReward,"Credit"),15)
+    TextLine(countLabel(h.delivered,"delivery","deliveries"),15)
     val cargo=h.cargo
     if(cargo!=null)Row(verticalAlignment=Alignment.CenterVertically){Sprite(s,"prosperity/${cargo.lowercase()}.png",40);Column {TextLine(pretty(cargo),15,true);TextLine("To "+pretty(h.destination?:""),13)}}
     else TextLine("No cargo",15)
@@ -468,7 +469,7 @@ internal fun inspectPublic(s:PublicSnapshot,w:WorldGeometry,p:Point):String?{
     for((id,e) in v.expedition?.rewards.orEmpty())if(w.midpoint(w.graph.edges.getValue(id)).distance(p)<24)return "Expedition reward · "+pretty(e.kind)
     val t=v.tiles.minByOrNull{w.tile(it.id).distance(p)}?:return null
     if(w.tile(t.id).distance(p)>75)return null
-    v.outbreak?.occupied?.get(t.id)?.let{return "Sentinels · $it on this hex. Production is blocked."}
+    v.outbreak?.occupied?.get(t.id)?.let{return countLabel(it,"Sentinel")+" on this hex. Production is blocked."}
     val names=mapOf("P" to "Solar plains","M" to "Mineral deposits","O" to "Atmospheric processing zones","F" to "Agricultural zones","W" to "Ice fields","B" to "Barren ground","unknown" to "Unknown terrain","open" to "Open terrain","hub" to "Resource hub")
     return (names[t.resource]?:pretty(t.resource))+(t.number?.let{" · $it"}?:"")
 }
