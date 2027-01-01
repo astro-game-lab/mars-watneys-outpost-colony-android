@@ -2,6 +2,9 @@ package com.astrogamelab.colony.android
 
 import android.content.pm.PackageManager
 import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Row
+import com.astrogamelab.colony.render.Point
+import com.astrogamelab.colony.render.WorldGeometry
 import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -149,6 +152,20 @@ class QualificationTest {
         }else leave.performClick()
         compose.waitUntil(5000){left}
     }
+    @Test fun routeCostIconsShareFixedOrange(){
+        compose.setContent{Row{CostRouteIcon(false);CostRouteIcon(true)}}
+        for(tag in listOf("road-cost-icon","bridge-cost-icon")){
+            val bitmap=compose.onNodeWithTag(tag).assertIsDisplayed().captureToImage().asAndroidBitmap()
+            val matches=(0 until bitmap.height).sumOf{y->(0 until bitmap.width).count{x->
+                val pixel=bitmap.getPixel(x,y)
+                android.graphics.Color.red(pixel) in 240..250 &&
+                android.graphics.Color.green(pixel) in 130..140 &&
+                android.graphics.Color.blue(pixel) in 45..55
+            }}
+            assertTrue("$tag must use fixed Road orange",matches>0)
+        }
+        capture("rc3-route-cost-icons")
+    }
     @Test fun opensAllPublicConfigurations(){
         val json=Json{ignoreUnknownKeys=true}
         var state by mutableStateOf<Screen>(Screen.Loading)
@@ -162,6 +179,20 @@ class QualificationTest {
                 val fixture=case.jsonObject
                 val id=fixture["id"]!!.jsonPrimitive.content
                 val snap=json.decodeFromJsonElement<PublicSnapshot>(fixture["expected"]!!)
+                if(id=="prosperity-marauder-invasion-3-variable"){
+                    val tile=snap.view.prosperityGeometry!!.occupationSites.first()
+                    for(n in 1..3){
+                        val invasion=snap.view.invasion!!.copy(occupation=mapOf(tile to n),captured=listOf(n,0,0))
+                        val updated=snap.copy(view=snap.view.copy(invasion=invasion))
+                        val world=WorldGeometry(updated.view)
+                        val noun=if(n==1)"Marauder" else "Marauders"
+                        assertEquals("$n $noun · "+if(n>=3)"Conquered; production is blocked" else "Produces normally",inspectPublic(updated,world,world.tile(tile)+Point(42.0,-31.0)))
+                        assertTrue(playerDetails(updated,0).contains("$n Captured $noun"))
+                        val event=PublicEvent(EventId(4,0),"capture",buildJsonObject{put("actor",0);put("change",n)})
+                        assertEquals("${updated.names[0]} captured $n $noun",eventText(event,updated))
+                    }
+                    assertEquals("0 Marauders",marauderCount(0))
+                }
                 compose.runOnIdle{state=Screen.Watching(id,"Nova123",FrameState(id,3,snap,lastDice=snap.view.lastRoll))}
                 compose.waitForIdle()
                 compose.onNodeWithTag("zoom-out").assertIsDisplayed()

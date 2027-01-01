@@ -1,3 +1,7 @@
+## 1.1.0 RC3
+
+- Match the web fixed-orange Road and Bridge guide artwork and singular/plural Marauder inspection and capture messages.
+
 ## 1.1.0 RC2
 
 - Align with Colony 1.6.0 RC2: Occupation, Survey Site hexes, balanced art, small Freight facility chits, inspection feedback, outline Hauler icon and guide spacing.

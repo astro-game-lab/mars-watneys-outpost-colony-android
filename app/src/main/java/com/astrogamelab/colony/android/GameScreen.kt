@@ -14,6 +14,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.focus.focusRequester
@@ -36,8 +40,9 @@ import kotlin.math.min
 
 private val phases=mapOf("roll" to "Waiting to roll","action" to "Build, play cards or trade","initialHabitat" to "Placing starting Habitat","initialRoad" to "Placing starting route","start" to "Opening dice","discard" to "Resolving discard choices","trade" to "Trading","pirate" to "Moving the Space Pirate","finished" to "Game complete")
 private val projects=listOf("Radiation Shield","Terrain Bridge","Crew Centre","Logistics Terminal","Command Centre","Navigation Beacon","Research Archive")
+internal fun marauderCount(n:Int)="$n "+if(n==1)"Marauder" else "Marauders"
 private fun pretty(s:String)=s.replace("-"," ").replaceFirstChar{it.uppercase()}
-private fun playerDetails(s:PublicSnapshot,id:Int):String{
+internal fun playerDetails(s:PublicSnapshot,id:Int):String{
     val v=s.view;val p=v.players[id];val i=p.inventory
     val parts=mutableListOf(s.names[id],"${p.points} VP","${5-(i.habitat?:5)-(if((v.fleet?.lanes?.getOrNull(id)?.lairs?:0)>0)1 else 0)} Habitats","${(if(v.config.scenarioId=="dwindling-reserves"&&v.config.gameType=="dominion")8 else 4)-(i.base?:4)} Outposts","${15-(i.road?:15)} Roads")
     p.vpCards?.let{parts.add(2,"$it VP cards")}
@@ -55,13 +60,13 @@ private fun playerDetails(s:PublicSnapshot,id:Int):String{
     v.creditStatus?.let{parts+="${it.balances[id]} Credits"+(it.wealth[id]?.let{status->" · $status"}?:"")}
     v.survey?.takeIf{it.contaminatedHolder==id}?.let{parts+="Contaminated Sample · target ${it.winTargets[id]} VP"}
     if(v.prosperityGeometry?.bridgeSites?.isNotEmpty()==true)parts+="${v.bridges.values.count{it==id}} Bridges"
-    v.invasion?.let{parts+="Captured Marauders: ${it.captured[id]}";parts+="${it.guardians.values.count{u->u.owner==id}} deployed Guardians"}
+    v.invasion?.let{parts+="${it.captured[id]} Captured "+if(it.captured[id]==1)"Marauder" else "Marauders";parts+="${it.guardians.values.count{u->u.owner==id}} deployed Guardians"}
     v.freight?.haulers?.getOrNull(id)?.let{parts+="Hauler level ${it.level} · ${it.delivered} deliveries"}
     if(v.route==id)parts+=if(v.version==1||v.version==3)"Longest Road" else "Longest route"
     if(v.army==id)parts+="Largest Army"
     return parts.joinToString(" · ")
 }
-private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
+internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     val p=event.payload
     fun str(k:String)=p[k]?.jsonPrimitive?.contentOrNull.orEmpty()
     fun n(k:String)=p[k]?.jsonPrimitive?.intOrNull
@@ -91,7 +96,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
         "credits"->"$actor · Credits "+(if((n("change")?:0)>0)"+" else "")+str("change")
         "carrier"->"Carrier placed"
         "invasion"->"Marauders · ${str("occupied")} occupied hexes"
-        "capture"->"$actor captured Marauders"
+        "capture"->"$actor captured "+marauderCount(n("change")?:0)
         "haulerUpgrade"->"$actor · Hauler level ${str("level")}"
         "cargoDelivery"->"$actor · Cargo delivered (${str("count")})"
         "outbreak"->"Sentinels · ${str("deployed")} deployed · ${str("cleared")} cleared"
@@ -252,7 +257,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                             }
                         }
                     }
-                    guidePosition(board.left-gap-guideW-(if(hasTracks)guideW+gap else 0.0)-(if(hasHauler)guideW+gap else 0.0)){if(costs)Guide("Building costs",{costs=false}){BuildingCosts(snap.view,sprites,selectedPlayer?:snap.view.active)}else ColonyButton("Building costs",{costs=true})}
+                    guidePosition(board.left-gap-guideW-(if(hasTracks)guideW+gap else 0.0)-(if(hasHauler)guideW+gap else 0.0)){if(costs)Guide("Building costs",{costs=false}){BuildingCosts(snap.view,sprites)}else ColonyButton("Building costs",{costs=true})}
                     if(hasTracks)guidePosition(board.left-gap-guideW){if(development)Guide("Development · "+snap.names[selectedPlayer?:snap.view.active],{development=false}){Development(snap.view,selectedPlayer?:snap.view.active,sprites)}else ColonyButton("Development",{development=true})}
                     if(hasHauler)guidePosition(board.left-gap-guideW-(if(hasTracks)guideW+gap else 0.0)){if(haulerGuide)Guide("Hauler · "+snap.names[selectedPlayer?:snap.view.active],{haulerGuide=false}){HaulerGuide(snap.view,selectedPlayer?:snap.view.active,sprites)}else ColonyButton("Hauler",{haulerGuide=true})}
                     guidePosition(board.right+gap){if(mission)Guide("Mission",{mission=false}){Mission(snap.view)}else ColonyButton("Mission",{mission=true})}
@@ -312,7 +317,25 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     val colors=if(paper!=null)listOf(Color(0xfffff8e8),paper)else listOf(Color(0xff646e77),Color(0xff343c44))
     Box(Modifier.width(ui(23)).height(ui(32)).background(Brush.verticalGradient(colors),RoundedCornerShape(ui(5))).border(ui(1),Color.White,RoundedCornerShape(ui(5))),contentAlignment=Alignment.Center){Sprite(s,asset,20)}
 }
-@Composable private fun BuildingCosts(v:PublicView,s:Sprites,player:Int=v.active){
+// The cost-card illustration is neutral; board route colors remain player-owned.
+@Composable internal fun CostRouteIcon(bridge:Boolean){
+    val orange=Color(0xfff58732)
+    Canvas(Modifier.size(ui(35)).testTag(if(bridge)"bridge-cost-icon" else "road-cost-icon")){
+        rotate(-22f){
+            if(bridge){
+                val l=size.width*.1f;val r=size.width*.9f;val t=size.height*.38f;val b=size.height*.62f
+                drawLine(orange,Offset(l,t),Offset(r,t),strokeWidth=size.width*.075f,cap=StrokeCap.Round)
+                drawLine(orange,Offset(l,b),Offset(r,b),strokeWidth=size.width*.075f,cap=StrokeCap.Round)
+                repeat(4){i->val x=l+(r-l)*i/3;drawLine(orange,Offset(x,t),Offset(x,b),strokeWidth=size.width*.075f,cap=StrokeCap.Round)}
+            }else{
+                val at=Offset(size.width*.0625f,size.height*.40625f);val dim=Size(size.width*.875f,size.height*.1875f);val corners=CornerRadius(size.width*.0625f)
+                drawRoundRect(orange,at,dim,corners)
+                drawRoundRect(Color(0xffffd6a0),at,dim,corners,style=Stroke(size.width*.03125f))
+            }
+        }
+    }
+}
+@Composable private fun BuildingCosts(v:PublicView,s:Sprites){
     val advanced=v.players.any{it.tracks!=null}
     data class Cost(val name:String,val asset:String,val recipe:String)
     val rows=mutableListOf(Cost("Road","road","PM"),Cost("Habitat · 1 VP","habitat.png","PMOF"),Cost("Outpost · 2 VP","base.webp","FFWWW"))
@@ -323,18 +346,8 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     else rows+=Cost("Development card","cache.png","OFW")
     for(r in rows){
         Row(Modifier.fillMaxWidth().heightIn(min=ui(46)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(5))){
-            if(r.asset=="road")Box(Modifier.size(ui(35)),contentAlignment=Alignment.Center){Box(Modifier.width(ui(28)).height(ui(6)).background(Accent))}
-            else if(r.name=="Bridge"){
-                Canvas(Modifier.size(ui(35))){
-                    val color=Color(ownerColor(v,player))
-                    rotate(-22f){
-                        val l=size.width*.1f;val rgt=size.width*.9f;val t=size.height*.38f;val b=size.height*.62f
-                        drawLine(color,Offset(l,t),Offset(rgt,t),strokeWidth=size.width*.065f)
-                        drawLine(color,Offset(l,b),Offset(rgt,b),strokeWidth=size.width*.065f)
-                        repeat(4){i->val x=l+(rgt-l)*i/3;drawLine(color,Offset(x,t),Offset(x,b),strokeWidth=size.width*.065f)}
-                    }
-                }
-            }else if(r.name=="Build Perimeter"){
+            if(r.asset=="road"||r.name=="Bridge")CostRouteIcon(r.name=="Bridge")
+            else if(r.name=="Build Perimeter"){
                 Box(Modifier.size(ui(35)).border(ui(2),Color.White,RoundedCornerShape(ui(18))),contentAlignment=Alignment.Center){
                     Box(Modifier.size(ui(28)).background(Color(0xff132333),RoundedCornerShape(ui(14))).border(ui(2),Color.White,RoundedCornerShape(ui(14))),contentAlignment=Alignment.Center){Sprite(s,r.asset,26)}
                 }
@@ -414,7 +427,7 @@ private fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     mission?.get("rows")?.jsonArray?.forEach{row->val pair=row.jsonArray;TextLine(pair[0].jsonPrimitive.content,15,true,color=Accent);TextLine(pair[1].jsonPrimitive.content,14,color=Color(0xffd6dfe7))}
 }
 
-private fun inspectPublic(s:PublicSnapshot,w:WorldGeometry,p:Point):String?{
+internal fun inspectPublic(s:PublicSnapshot,w:WorldGeometry,p:Point):String?{
     val v=s.view
     v.prosperityGeometry?.let{pg->
         for(site in pg.surveySites)if(w.surveyPoint(site).distance(p)<45)return "Survey Site · ${site.number} produces Samples"
@@ -423,7 +436,7 @@ private fun inspectPublic(s:PublicSnapshot,w:WorldGeometry,p:Point):String?{
         for(id in pg.guardianPosts)if(w.tile(id).distance(p)<35)return "Guardian Post · Guardian deployment"
         for(b in pg.surveyBasins)if(w.tile(b.id).distance(p)<35)return "Survey Basin · Samples on "+b.numbers.joinToString(", ")
     }
-    for((id,n) in v.invasion?.occupation.orEmpty())if((w.tile(id)+Point(42.0,-31.0)).distance(p)<24)return "$n Marauders · "+if(n>=3)"Conquered; production is blocked" else "Produces normally"
+    for((id,n) in v.invasion?.occupation.orEmpty())if((w.tile(id)+Point(42.0,-31.0)).distance(p)<24)return marauderCount(n)+" · "+if(n>=3)"Conquered; production is blocked" else "Produces normally"
     for((id,u) in v.invasion?.guardians.orEmpty())if(w.midpoint(w.graph.edges.getValue(id)).distance(p)<24)return s.names[u.owner]+" · Guardian ${u.rank}"
     v.envoy?.let{if((w.tile(it.tile)+Point(41.0,-29.0)).distance(p)<22)return "Trade Envoy · "+s.names[it.owner]}
     v.pipeline?.let{pipe->for((id,built) in pipe.sites)if((w.tile(id)+Point(41.0,-29.0)).distance(p)<22)return "Pipeline · "+if(pipe.complete)"Water flowing" else if(built)"Built, awaiting network completion" else "Ready two Guardians at this site to build."}
