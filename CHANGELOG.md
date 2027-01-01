@@ -1,3 +1,47 @@
+## 1.1.0 — Prosperity
+
+- Owner accepted RC7 on January 1, 2027. The stable version includes all RC1–RC7 changes below and retains the same package ID and signing identity for in-place upgrades.
+- Support the ten Prosperity scenarios in Colony 1.6.0, including all 3–6-player configurations, with native read-only spectating and the v5 public state projection.
+- Include the approved board art, Carrier origin chevrons and upright chits, consistent guide cards, pluralized public counts, and fixed top-panel overlays that preserve the map camera.
+- Retain private invitation and public game discovery, secure QR authorization, native TV remote and phone/tablet touch navigation, and spectator-only privacy boundaries.
+
+## 1.1.0 RC7
+
+- Synchronize with Colony 1.6.0 RC7.
+- Keep the board viewport, zoom, and pan position fixed when the top menu, player information, confirmations or game events appear and disappear. The turn row remains permanent; transient controls share the top map overlay and game events continue arriving behind interactive panels.
+- Verify both zoom levels and actual remote/touch interaction in the native panel-layout regression.
+
+## 1.1.0 RC6
+
+- Synchronize with Colony 1.6.0 RC6: show exactly three fixed, subtle shaftless Carrier-origin chevrons inside each Logistics Hub, including both hubs on larger maps. The markings indicate the actual public origin edges, remain visible after use and do not affect game rules.
+- Add native renderer geometry and bitmap regression coverage for all 36 origin markers across the eight Trade Routes and Territorial Trade board configurations.
+
+## 1.1.0 RC5
+
+- Synchronize with Colony 1.6.0 RC5. Public player information, event notices, map inspection, lobby counts and guide costs use singular labels for one and plural labels for zero or multiple. Count-invariant abbreviations and commodity names remain unchanged.
+- Add JVM and native Compose regression coverage for zero, one and multiple counts in the actual spectator player panel.
+- Keep the Carrier's circular board chit artwork upright at every edge orientation, matching other circular chits and the web UI.
+
+## 1.1.0 RC4
+
+- Synchronize public resource and commodity guide illustrations with Colony 1.6.0 RC4's approved card palette and inner artwork clearance, retaining the existing compact guide dimensions.
+- Player holding stacks and card-selection interactions are web-player features. Android remains a public spectator only, with no private holdings or game actions; add explicit protocol regression coverage.
+
+## 1.1.0 RC3
+
+- Match the web fixed-orange Road and Bridge guide artwork and singular/plural Marauder inspection and capture messages.
+
+## 1.1.0 RC2
+
+- Align with Colony 1.6.0 RC2: Occupation, Survey Site hexes, balanced art, small Freight facility chits, inspection feedback, outline Hauler icon and guide spacing.
+
+# 1.1.0-rc.1 — Prosperity spectator
+
+- Support all ten Colony 1.6.0 Prosperity scenarios for three through six players, including Canyon layers, Bridge markers, Survey Sites, Carriers, invasion Guardians, Haulers, and public scenario assets.
+- Validate the v5 public spectator contract without receiving hidden hands or private actions. Retain earlier game profiles.
+- Extend fixture qualification to 146 scenario and seat configurations.
+- Candidate pending native CI and physical-device acceptance.
+
 # 1.0.0 — Native Android spectator
 
 - Owner accepted RC3 on December 31, 2026, following testing on Google TV. Includes all RC1–RC3 features and refinements below.

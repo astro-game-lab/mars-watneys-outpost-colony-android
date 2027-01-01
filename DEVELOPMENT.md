@@ -10,4 +10,7 @@
 - Protocol fixtures: run `bash scripts/generate-fixtures.sh` (Node 24, public pinned Colony source). Generated synthetic public snapshot/delta files are ignored; immutable commit and fixture SHA-256 manifest are tracked. The generator uses the engine only in tests, not in Android runtime.
 
 - The initial native client consumes protocol v1 and the QR-only additive 1.5.1 gateway. Authentication tokens are encrypted at rest with Android Keystore, never put in QR or URL parameters. In-device HTTP mutation routes are limited to spectator admission, invitation rejection, leaving and device authorization.
+- Native 1.1.0 supports the Colony 1.6.0 Prosperity public projection (v5) alongside earlier profiles. Release qualification pins the exact stable upstream code and covers 146 configurations, including the native panel-overlay, Carrier and Logistics Hub rendering regressions. No game-player actions or private assets are consumed.
 - Native geometry is compared to the exact upstream decorative route for each supported configuration. Source screenshots, device qualification and live integration remain release gates.
+
+- CI storage: the checked, unsigned release APK is retained for seven days for the existing signing and qualification gate. Passing diagnostic output stays in job logs; artifacts contain only small failure diagnostics and expire after one day. Build, gateway, Google TV, tablet and phone checks remain mandatory.

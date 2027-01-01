@@ -7,7 +7,7 @@ import org.junit.Test
 
 class PublicFramesTest {
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
-    private fun fixtures(): List<JsonObject> = (1..6).flatMap { n ->
+    private fun fixtures(): List<JsonObject> = (1..9).flatMap { n ->
         javaClass.getResourceAsStream("/public-fixtures-$n.json.gz")?.let { input ->
             GZIPInputStream(input).bufferedReader().use { json.parseToJsonElement(it.readText()).jsonArray.map { v -> v.jsonObject } }
         } ?: emptyList()
@@ -19,9 +19,9 @@ class PublicFramesTest {
         assertTrue("$label: $result",result is FrameResult.Applied)
         return result as FrameResult.Applied
     }
-    @Test fun all106PublicProfilesAndDeltas() {
+    @Test fun all146PublicProfilesAndDeltas() {
         val fs=fixtures()
-        assertEquals(106,fs.size);assertEquals(106,fs.map(::id).toSet().size)
+        assertEquals(146,fs.size);assertEquals(146,fs.map(::id).toSet().size)
         for(f in fs) {
             val reducer=PublicFrameReducer(id(f))
             // Type decode explicitly here so a fixture mismatch includes a field path.
@@ -72,6 +72,27 @@ class PublicFramesTest {
         assertTrue(reducer.accept(render(terminal)) is FrameResult.Terminal)
         assertEquals("abandoned",reducer.state.ended)
         assertEquals(FrameResult.Ignored,reducer.accept(render(initial)))
+    }
+    @Test fun prosperityPrivateHoldingsAndPlayerActionsRemainRejected() {
+        val f=fixtures().first { id(it).startsWith("prosperity-field-survey-") }
+        val initial=frame(f,"initial")
+        val snap=initial.getValue("snapshot").jsonObject
+        val v=snap.getValue("view").jsonObject
+        val reducer=PublicFrameReducer(id(f))
+        val baseline=applied(reducer.accept(render(initial)),"public survey fixture").state
+        fun withView(view:JsonObject)=JsonObject(initial+mapOf(
+            "seq" to JsonPrimitive(baseline.seq+1),
+            "snapshot" to JsonObject(snap+("view" to view))))
+        val players=v.getValue("players").jsonArray
+        for(key in listOf("hand","cards","development","mySamples","held","available","spent","resources")){
+            val privatePlayers=JsonArray(players.mapIndexed { i,p ->
+                if(i==0)JsonObject(p.jsonObject+(key to JsonArray(emptyList())))else p })
+            assertTrue("private field $key",reducer.accept(render(withView(JsonObject(v+("players" to privatePlayers))))) is FrameResult.Reconnect)
+            assertEquals(baseline,reducer.state)
+        }
+        val actions=buildJsonArray{add(buildJsonObject{put("type","trade")})}
+        assertTrue(reducer.accept(render(withView(JsonObject(v+("actions" to actions))))) is FrameResult.Reconnect)
+        assertEquals(baseline,reducer.state)
     }
     @Test fun removingKeysAndReconnectSnapshot() {
         val f=fixtures().first()
