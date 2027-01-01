@@ -88,7 +88,7 @@ class QualificationTest {
         val root=compose.onRoot().fetchSemanticsNode().boundsInRoot
         val status=compose.onNodeWithTag("state-panel").fetchSemanticsNode().boundsInRoot
         assertEquals(root.width,menuPanel.width,1f)
-        assertEquals(menuPanel.bottom,status.top,1f)
+        assertEquals(status.bottom,menuPanel.top,1f)
         compose.onNodeWithContentDescription("Leave game").assertIsDisplayed()
         compose.onNodeWithContentDescription("Hide Building costs").assertIsDisplayed()
         compose.onNodeWithContentDescription("Hide Mission").assertIsDisplayed()
@@ -101,7 +101,7 @@ class QualificationTest {
         compose.onNodeWithTag("menu-panel").assertDoesNotExist()
         player.performClick()
         val close=compose.onNodeWithContentDescription("Close player information").assertIsDisplayed()
-        val selectedPanel=compose.onNodeWithTag("state-panel").fetchSemanticsNode().boundsInRoot
+        val selectedPanel=compose.onNodeWithTag("player-panel").fetchSemanticsNode().boundsInRoot
         val closeBounds=close.fetchSemanticsNode().boundsInRoot
         assertTrue(closeBounds.top>selectedPanel.top)
         assertTrue(closeBounds.bottom<selectedPanel.bottom)
@@ -117,6 +117,97 @@ class QualificationTest {
         capture("rc2-leave-confirmation")
         compose.onNodeWithContentDescription("Leave game").performClick()
         compose.runOnIdle{assertTrue(left)}
+    }
+    @Test fun transientTopPanelsNeverMoveOrRescaleMap(){
+        val snap=instrumentation.context.assets.open("base-snapshot.json").bufferedReader().use{Json{ignoreUnknownKeys=true}.decodeFromString<PublicSnapshot>(it.readText())}
+        val frame=FrameState("overlay",3,snap,lastDice=snap.view.lastRoll)
+        var state by mutableStateOf(Screen.Watching("overlay","Nova123",frame))
+        compose.setContent{ColonyApp(state,tv,{},{},{},{})}
+        val viewport=compose.onNodeWithTag("map-viewport").assertIsDisplayed()
+        val canvas=compose.onNodeWithTag("map-canvas").assertIsDisplayed()
+        val turnPanel=compose.onNodeWithTag("state-panel").assertIsDisplayed()
+        val viewportBounds=viewport.fetchSemanticsNode().boundsInRoot
+        val canvasBounds=canvas.fetchSemanticsNode().boundsInRoot
+        val stateBounds=turnPanel.fetchSemanticsNode().boundsInRoot
+        fun checkBounds(){
+            assertEquals("viewport moved",viewportBounds,viewport.fetchSemanticsNode().boundsInRoot)
+            assertEquals("canvas moved",canvasBounds,canvas.fetchSemanticsNode().boundsInRoot)
+            assertEquals("persistent state row moved",stateBounds,turnPanel.fetchSemanticsNode().boundsInRoot)
+        }
+        fun lowerMapPixels():IntArray{
+            val bmp=viewport.captureToImage().asAndroidBitmap()
+            // Below the transient panel, compare the actual rendered map pixels, not just the
+            // Compose layout. The base game has no selected-player development guide.
+            val x=bmp.width/4;val y=bmp.height/3;val width=bmp.width/2;val height=bmp.height/3
+            return IntArray(width*height).also{bmp.getPixels(it,0,width,x,y,width,height)}
+        }
+        fun activate(node:SemanticsNodeInteraction){
+            if(tv){
+                node.performSemanticsAction(SemanticsActions.RequestFocus)
+                UiDevice.getInstance(instrumentation).pressDPadCenter()
+            }else node.performTouchInput{click()}
+        }
+        for(zoomedOut in listOf(false,true)){
+            if(zoomedOut)activate(compose.onNodeWithTag("zoom-out"))
+            if(!zoomedOut&&tv){
+                activate(compose.onNodeWithTag("pan"))
+                val remote=UiDevice.getInstance(instrumentation)
+                remote.pressDPadRight();remote.pressBack()
+            }else if(!zoomedOut){
+                canvas.performTouchInput{swipe(center,center.copy(x=center.x-width*.10f),250)}
+            }
+            // Start each zoom state from the exact same pan position before changing panels.
+            val before=lowerMapPixels()
+            fun sameMap(){checkBounds();assertArrayEquals("map changed beneath overlays at zoomedOut=$zoomedOut",before,lowerMapPixels())}
+            // A persistent status message uses the same event/inspection overlay slot.
+            compose.runOnIdle{state=state.copy(message="Test event notice")}
+            val event=compose.onNodeWithTag("event-panel").assertIsDisplayed()
+            val eventBounds=event.fetchSemanticsNode().boundsInRoot
+            assertEquals(viewportBounds.top,eventBounds.top,1f)
+            sameMap()
+            activate(compose.onNodeWithTag("menu"))
+            val menu=compose.onNodeWithTag("menu-panel").assertIsDisplayed()
+            assertEquals(viewportBounds.top,menu.fetchSemanticsNode().boundsInRoot.top,1f)
+            assertTrue(menu.fetchSemanticsNode().boundsInRoot.height>eventBounds.height)
+            event.assertDoesNotExist()
+            if(tv)compose.onNodeWithContentDescription("Leave game").assertIsFocused()
+            sameMap()
+            // Selecting a player while menu is open replaces it, not adds a second row.
+            activate(compose.onNodeWithTag("player-0"))
+            menu.assertDoesNotExist()
+            val playerPanel=compose.onNodeWithTag("player-panel").assertIsDisplayed()
+            assertEquals(viewportBounds.top,playerPanel.fetchSemanticsNode().boundsInRoot.top,1f)
+            assertTrue(playerPanel.fetchSemanticsNode().boundsInRoot.height>eventBounds.height)
+            event.assertDoesNotExist()
+            sameMap()
+            activate(compose.onNodeWithContentDescription("Close player information"))
+            playerPanel.assertDoesNotExist()
+            event.assertIsDisplayed()
+            if(tv)compose.onNodeWithTag("player-0").assertIsFocused()
+            sameMap()
+            // Opening the menu again and confirming/backing out also cannot resize the map.
+            activate(compose.onNodeWithTag("menu"))
+            activate(compose.onNodeWithContentDescription("Leave game"))
+            compose.onNodeWithText("Stop watching this game?").assertIsDisplayed()
+            sameMap()
+            activate(compose.onNodeWithContentDescription("Back"))
+            menu.assertIsDisplayed()
+            activate(compose.onNodeWithTag("menu"))
+            event.assertIsDisplayed()
+            compose.runOnIdle{state=state.copy(message=null)}
+            event.assertDoesNotExist()
+            sameMap()
+        }
+        // Exercise a real queued game event independently of the persistent status notice.
+        val notice=PublicEvent(EventId(4,0),"structure",buildJsonObject{put("actor",0);put("kind","habitat")})
+        val before=lowerMapPixels()
+        compose.runOnIdle{state=state.copy(events=listOf(notice))}
+        compose.waitUntil(5000){compose.onAllNodesWithTag("event-panel").fetchSemanticsNodes().isNotEmpty()}
+        checkBounds()
+        assertArrayEquals(before,lowerMapPixels())
+        compose.waitUntil(5000){compose.onAllNodesWithTag("event-panel").fetchSemanticsNodes().isEmpty()}
+        checkBounds()
+        assertArrayEquals(before,lowerMapPixels())
     }
     @Test fun publicVpAndFinishModalExitsPan(){
         val raw=instrumentation.context.assets.open("base-snapshot.json").bufferedReader().use{Json{ignoreUnknownKeys=true}.decodeFromString<PublicSnapshot>(it.readText())}

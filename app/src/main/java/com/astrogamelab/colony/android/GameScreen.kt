@@ -123,11 +123,17 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     val menuFocus=remember{FocusRequester()}
     val menuFirstFocus=remember{FocusRequester()}
     val finishedFocus=remember{FocusRequester()}
+    val playerFocus=remember(snap?.view?.players?.map{it.id}){snap?.view?.players?.associate{it.id to FocusRequester()}.orEmpty()}
     LaunchedEffect(finished){if(finished){pan=false;menu=false;confirm=false;selectedPlayer=null}}
     val context=LocalContext.current
     val sprites=remember{Sprites(context.applicationContext)}
     LaunchedEffect(menu,confirm){if(tv&&(menu||confirm))runCatching{menuFirstFocus.requestFocus()}}
     fun dismissMenu(){menu=false;confirm=false;if(tv)runCatching{menuFocus.requestFocus()}}
+    fun dismissPlayer(){
+        val selected=selectedPlayer
+        selectedPlayer=null
+        if(tv&&selected!=null)runCatching{playerFocus[selected]?.requestFocus()}
+    }
     var notice by remember{mutableStateOf("")}
     var inspection by remember{mutableStateOf<String?>(null)}
     LaunchedEffect(inspection){if(inspection!=null){delay(5000);inspection=null}}
@@ -149,12 +155,12 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
         notice=""
     }
     fun back(){
-        when{pan->{pan=false;runCatching{panFocus.requestFocus()}};confirm->confirm=false;menu->dismissMenu();selectedPlayer!=null->selectedPlayer=null;inspection!=null->inspection=null;else->confirm=true}
+        when{pan->{pan=false;runCatching{panFocus.requestFocus()}};confirm->{if(menu)confirm=false else dismissMenu()};menu->dismissMenu();selectedPlayer!=null->dismissPlayer();inspection!=null->inspection=null;else->confirm=true}
     }
     BackHandler{if(!finished)back()}
     Column(Modifier.fillMaxSize()){
         Row(Modifier.fillMaxWidth().height(ui(60)).background(TitleBrush).padding(horizontal=ui(12)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(6))){
-            IconButton("menu","Menu",{if(menu||confirm)dismissMenu() else menu=true},Modifier.focusRequester(menuFocus))
+            IconButton("menu","Menu",{if(menu||confirm)dismissMenu() else {selectedPlayer=null;pan=false;menu=true}},Modifier.focusRequester(menuFocus))
             TextLine(GameTitle,if(tv)24 else 15,true,modifier=Modifier.testTag("game-title"))
             Box(Modifier.weight(1f),contentAlignment=Alignment.CenterEnd){
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(ui(6)),verticalAlignment=Alignment.CenterVertically){
@@ -162,9 +168,9 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                 val active=p.id==snap.view.active;val color=Color(ownerColor(snap.view,p.id))
                 var focused by remember{mutableStateOf(false)}
                 val shape=RoundedCornerShape(ui(9))
-                Row(Modifier.height(ui(46)).testTag("player-${p.id}").onFocusChanged{focused=it.isFocused}.background(Color(0xff0d1926),shape)
+                Row(Modifier.height(ui(46)).testTag("player-${p.id}").focusRequester(playerFocus.getValue(p.id)).onFocusChanged{focused=it.isFocused}.background(Color(0xff0d1926),shape)
                     .border(ui(if(focused)3 else 1),if(focused)Color.White else Border,shape)
-                    .clickable(role=Role.Button){selectedPlayer=if(selectedPlayer==p.id)null else p.id;menu=false}
+                    .clickable(role=Role.Button){selectedPlayer=if(selectedPlayer==p.id)null else p.id;menu=false;confirm=false;pan=false}
                     .padding(horizontal=ui(8)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(5))){
                     Box(Modifier.size(ui(32)).then(if(active)Modifier.border(ui(1),color,RoundedCornerShape(ui(16)))else Modifier),contentAlignment=Alignment.Center){OutlineIcon("person",Modifier.size(ui(14)),color)}
                     TextLine(snap.names[p.id],15,true)
@@ -174,40 +180,22 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
             }}
             OutlineIcon("person",Modifier.size(ui(18)));TextLine(w.name,15)
         }
-        // A web-style menu row, between the title and turn/player information; not a dropdown.
-        if(menu||confirm)Row(Modifier.fillMaxWidth().height(ui(56)).background(Panel).testTag("menu-panel")
-            .padding(horizontal=ui(12),vertical=ui(6)),verticalAlignment=Alignment.CenterVertically,
-            horizontalArrangement=Arrangement.spacedBy(ui(6),Alignment.CenterHorizontally)){
-            if(confirm){
-                TextLine("Stop watching this game?",15)
-                IconButton("leave-game","Leave game",leave,Modifier.focusRequester(menuFirstFocus),danger=true)
-                IconButton("back","Back",{confirm=false})
-            }else{
-                IconButton("leave-game","Leave game",{confirm=true},Modifier.focusRequester(menuFirstFocus))
-                IconButton("building-costs",if(costs)"Hide Building costs" else "Show Building costs",{costs=!costs;dismissMenu()})
-                IconButton("mission",if(mission)"Hide Mission" else "Show Mission",{mission=!mission;dismissMenu()})
-                if(snap?.view?.players?.any{it.tracks!=null}==true)
-                    IconButton("development",if(development)"Hide Development" else "Show Development",{development=!development;dismissMenu()},
-                        graphic={Sprite(sprites,"track:research",26)})
-                if(snap?.view?.freight!=null)IconButton("hauler",if(haulerGuide)"Hide Hauler" else "Show Hauler",{haulerGuide=!haulerGuide;dismissMenu()})
-            }
-        }
-        Row(Modifier.fillMaxWidth().height(ui(if(selectedPlayer!=null)56 else 34)).background(Panel).testTag("state-panel")
-            .padding(horizontal=ui(20),vertical=ui(if(selectedPlayer!=null)6 else 0)),verticalAlignment=Alignment.CenterVertically){
+        // The permanent state row is always the same height. All transient panels overlay
+        // the map; none participate in measuring the viewport or recomputing its camera.
+        Row(Modifier.fillMaxWidth().height(ui(34)).background(Panel).testTag("state-panel")
+            .padding(horizontal=ui(20)),verticalAlignment=Alignment.CenterVertically){
             val v=snap?.view
             if(snap!=null&&v!=null){
-                val selected=selectedPlayer
                 Spacer(Modifier.weight(1f))
                 Row(Modifier.weight(12f).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
-                    OutlineIcon("person",Modifier.size(ui(20)),Color(ownerColor(v,selected?:v.active)))
+                    OutlineIcon("person",Modifier.size(ui(20)),Color(ownerColor(v,v.active)))
                     Spacer(Modifier.width(ui(6)))
-                    TextLine(if(selected!=null)playerDetails(snap,selected)else snap.names[v.prosperityPhase?.actor?:v.active]+"’s turn · "+(v.prosperityPhase?.let{pretty(it.kind)}?:phases[v.phase]?:"Game in progress"),15)
+                    TextLine(snap.names[v.prosperityPhase?.actor?:v.active]+"’s turn · "+(v.prosperityPhase?.let{pretty(it.kind)}?:phases[v.phase]?:"Game in progress"),15)
                 }
                 Spacer(Modifier.weight(1f))
-                if(selected!=null)IconButton("close","Close player information",{selectedPlayer=null})
             } else TextLine(w.message?:"Connecting…")
         }
-        BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()){
+        BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().testTag("map-viewport")){
             if(snap!=null){
                 val raid=remember(snap.view.geometry,snap.view.stations,snap.view.raid!=null){marauderRoute(snap.view)}
                 val painter=remember(snap.view,snap.names,raid){BoardPainter(sprites,snap,raid)}
@@ -247,7 +235,7 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                         if(!tv){accumulated*=magnification;if(accumulated>1.15f){zoomIn=true;accumulated=1f}else if(accumulated<.87f){zoomIn=false;accumulated=1f}}
                     }
                 }){
-                    Canvas(Modifier.fillMaxSize()){painter.draw(drawContext.canvas.nativeCanvas,camera,size.width,size.height)}
+                    Canvas(Modifier.fillMaxSize().testTag("map-canvas")){painter.draw(drawContext.canvas.nativeCanvas,camera,size.width,size.height)}
                     @Composable fun guidePosition(x:Double,content:@Composable ()->Unit){
                         val middle=camera.screen(Point(x,0.0),width,height)
                         val scaleDp=(zoom/density.density).toFloat()
@@ -289,7 +277,44 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                     }
                 }
             }else Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){TextLine(w.message?:"Connecting…",30)}
-            if(notice.isNotBlank()||w.message!=null||inspection!=null)Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0xff15232c)).padding(horizontal=ui(8),vertical=ui(5)),contentAlignment=Alignment.Center){TextLine(w.message?:inspection?:notice,15,true,color=Accent)}
+            // Shared overlay slot: interactive controls take precedence, while the event
+            // queue continues independently. Keeping these siblings out of the Column also
+            // prevents them from changing the map's world-to-screen transform.
+            val selected=selectedPlayer
+            when{
+                menu||confirm->Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(ui(56)).background(Panel).testTag("menu-panel")
+                    .pointerInput(Unit){detectTapGestures{}}
+                    .padding(horizontal=ui(12),vertical=ui(6)),verticalAlignment=Alignment.CenterVertically,
+                    horizontalArrangement=Arrangement.spacedBy(ui(6),Alignment.CenterHorizontally)){
+                    if(confirm){
+                        TextLine("Stop watching this game?",15)
+                        IconButton("leave-game","Leave game",leave,Modifier.focusRequester(menuFirstFocus),danger=true)
+                        IconButton("back","Back",{if(menu)confirm=false else dismissMenu()})
+                    }else{
+                        IconButton("leave-game","Leave game",{confirm=true},Modifier.focusRequester(menuFirstFocus))
+                        IconButton("building-costs",if(costs)"Hide Building costs" else "Show Building costs",{costs=!costs;dismissMenu()})
+                        IconButton("mission",if(mission)"Hide Mission" else "Show Mission",{mission=!mission;dismissMenu()})
+                        if(snap?.view?.players?.any{it.tracks!=null}==true)
+                            IconButton("development",if(development)"Hide Development" else "Show Development",{development=!development;dismissMenu()},
+                                graphic={Sprite(sprites,"track:research",26)})
+                        if(snap?.view?.freight!=null)IconButton("hauler",if(haulerGuide)"Hide Hauler" else "Show Hauler",{haulerGuide=!haulerGuide;dismissMenu()})
+                    }
+                }
+                selected!=null&&snap!=null->Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(ui(56)).background(Panel).testTag("player-panel")
+                    .pointerInput(Unit){detectTapGestures{}}
+                    .padding(horizontal=ui(20),vertical=ui(6)),verticalAlignment=Alignment.CenterVertically){
+                    Spacer(Modifier.weight(1f))
+                    Row(Modifier.weight(12f).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
+                        OutlineIcon("person",Modifier.size(ui(20)),Color(ownerColor(snap.view,selected)))
+                        Spacer(Modifier.width(ui(6)))
+                        TextLine(playerDetails(snap,selected),15)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    IconButton("close","Close player information",::dismissPlayer)
+                }
+                notice.isNotBlank()||w.message!=null||inspection!=null->Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0xff15232c)).testTag("event-panel").padding(horizontal=ui(8),vertical=ui(5)),contentAlignment=Alignment.Center){TextLine(w.message?:inspection?:notice,15,true,color=Accent)}
+                else->Unit
+            }
 
         }
     }

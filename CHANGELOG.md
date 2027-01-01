@@ -1,3 +1,9 @@
+## 1.1.0 RC7
+
+- Synchronize with Colony 1.6.0 RC7.
+- Keep the board viewport, zoom, and pan position fixed when the top menu, player information, confirmations or game events appear and disappear. The turn row remains permanent; transient controls share the top map overlay and game events continue arriving behind interactive panels.
+- Verify both zoom levels and actual remote/touch interaction in the native panel-layout regression.
+
 ## 1.1.0 RC6
 
 - Synchronize with Colony 1.6.0 RC6: show exactly three fixed, subtle shaftless Carrier-origin chevrons inside each Logistics Hub, including both hubs on larger maps. The markings indicate the actual public origin edges, remain visible after use and do not affect game rules.
