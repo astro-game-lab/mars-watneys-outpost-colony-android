@@ -1,3 +1,8 @@
+## 1.1.0 RC6
+
+- Synchronize with Colony 1.6.0 RC6: show exactly three fixed, subtle shaftless Carrier-origin chevrons inside each Logistics Hub, including both hubs on larger maps. The markings indicate the actual public origin edges, remain visible after use and do not affect game rules.
+- Add native renderer geometry and bitmap regression coverage for all 36 origin markers across the eight Trade Routes and Territorial Trade board configurations.
+
 ## 1.1.0 RC5
 
 - Synchronize with Colony 1.6.0 RC5. Public player information, event notices, map inspection, lobby counts and guide costs use singular labels for one and plural labels for zero or multiple. Count-invariant abbreviations and commodity names remain unchanged.

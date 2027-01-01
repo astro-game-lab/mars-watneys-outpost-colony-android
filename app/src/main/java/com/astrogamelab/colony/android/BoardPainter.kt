@@ -126,6 +126,18 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                 }
                 if(facility!=null){
                     if(pg?.facilitySites?.containsKey(t.id)!=true)sprite("prosperity/$facility.png",p,108.0)
+                    if(facility=="logistics")world.carrierOriginArrows(t.id).forEach{a->
+                        // Fixed hub exit markings are below roads, vertices and their pieces.
+                        val ink=0x8cfff1d0.toInt();val width=a.stroke.toFloat()
+                        paint.reset();paint.isAntiAlias=true;paint.color=ink;paint.strokeWidth=width
+                        paint.style=Paint.Style.STROKE;paint.strokeCap=Paint.Cap.ROUND;paint.strokeJoin=Paint.Join.ROUND
+                        val chevron=Path().apply{
+                            moveTo(a.left.x.toFloat(),a.left.y.toFloat())
+                            lineTo(a.tip.x.toFloat(),a.tip.y.toFloat())
+                            lineTo(a.right.x.toFloat(),a.right.y.toFloat())
+                        }
+                        drawPath(chevron,paint)
+                    }
                     if(facility=="survey-basin")pg?.surveyBasins?.find{it.id==t.id}?.numbers?.let{numbers->
                         numbers.forEachIndexed{i,n->val at=p+Point((i-(numbers.size-1)/2.0)*27,-40.0);disc(at,12.0,c("#fff1d0"),c("#362423"),1.5f);text(n.toString(),at+Point(0.0,5.0),15f,c("#221e1b"))}
                     }

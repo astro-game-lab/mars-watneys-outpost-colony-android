@@ -205,6 +205,52 @@ class QualificationTest {
             assertTrue("Carrier artwork rotated at edge ${e.id}, angle ${angle(e)}, reversed=$reverse (pixel error $difference)",difference<16*16*3L*2)
         }
     }
+    @Test fun logisticsHubOriginsRenderOnlyAtTheThreeFixedCorners(){
+        val json=Json{ignoreUnknownKeys=true}
+        val sprites=Sprites(instrumentation.targetContext)
+        val covered=mutableSetOf<Pair<String,Int>>()
+        var hubCount=0
+        for(i in 1..9){
+            val source=runCatching{instrumentation.context.assets.open("public-fixtures-$i.json")}.getOrElse{GZIPInputStream(instrumentation.context.assets.open("public-fixtures-$i.json.gz"))}
+            val cases=source.bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}
+            for(case in cases){
+                val snap=json.decodeFromJsonElement<PublicSnapshot>(case.jsonObject["expected"]!!)
+                val v=snap.view;val pg=v.prosperityGeometry?:continue
+                if(pg.logisticsHubs.isEmpty())continue
+                covered+=v.config.scenarioId!! to v.config.seats
+                val with=BoardPainter(sprites,snap)
+                val without=BoardPainter(sprites,snap.copy(view=v.copy(prosperityGeometry=pg.copy(carrierOrigins=emptyList()))))
+                for(hub in pg.logisticsHubs){
+                    hubCount++
+                    val center=with.world.tile(hub)
+                    val camera=com.astrogamelab.colony.render.Camera(center,1.0)
+                    fun render(p:BoardPainter):Bitmap=Bitmap.createBitmap(192,192,Bitmap.Config.ARGB_8888).also{
+                        p.draw(android.graphics.Canvas(it),camera,192f,192f)
+                    }
+                    val marked=render(with);val plain=render(without)
+                    val arrows=with.world.carrierOriginArrows(hub)
+                    assertEquals(3,arrows.size)
+                    val boxes=arrows.map{arrow->
+                        val points=listOf(arrow.tip,arrow.left,arrow.right).map{camera.screen(it,192.0,192.0)}
+                        android.graphics.RectF((points.minOf{it.x}-3).toFloat(),(points.minOf{it.y}-3).toFloat(),
+                            (points.maxOf{it.x}+3).toFloat(),(points.maxOf{it.y}+3).toFloat())
+                    }
+                    val changes=IntArray(3)
+                    for(y in 0 until 192)for(x in 0 until 192){
+                        val a=marked.getPixel(x,y);val b=plain.getPixel(x,y)
+                        if(a==b)continue
+                        val box=boxes.indexOfFirst{it.contains(x.toFloat()+.5f,y.toFloat()+.5f)}
+                        assertTrue("Unexpected drawing outside origin arrow on $hub: $x,$y",box>=0)
+                        changes[box]++
+                    }
+                    assertTrue("All three subtle chevrons must visibly render on $hub: ${changes.toList()}",changes.all{it>8})
+                    marked.recycle();plain.recycle()
+                }
+            }
+        }
+        assertEquals(setOf("trade-routes","territorial-trade").flatMap{s->(3..6).map{s to it}}.toSet(),covered)
+        assertEquals(12,hubCount)
+    }
     @Test fun routeCostIconsShareFixedOrange(){
         compose.setContent{Row{CostRouteIcon(false);CostRouteIcon(true)}}
         for(tag in listOf("road-cost-icon","bridge-cost-icon")){

@@ -39,6 +39,25 @@ class WorldGeometry(val view:PublicView) {
     fun endPoints(edge:Edge)=edge.ends.map(::vertex)
     fun midpoint(edge:Edge)=endPoints(edge).let{(it[0]+it[1])*0.5}
     fun tileCorners(t:GraphTile)=t.corners.map(::vertex)
+    data class CarrierOriginArrow(val origin:CarrierOrigin,val tip:Point,val left:Point,val right:Point,val stroke:Double)
+    /** Static neutral markers derived exclusively from the server's three origin edges per hub. */
+    fun carrierOriginArrows(hub:String):List<CarrierOriginArrow>{
+        val pg=view.prosperityGeometry?:return emptyList()
+        if(hub !in pg.logisticsHubs)return emptyList()
+        val center=tile(hub)
+        return pg.carrierOrigins.filter{it.hub==hub}.mapNotNull{origin->
+            val radial=vertex(origin.from)-center
+            val radius=center.distance(vertex(origin.from))
+            if(radius<=0.0)return@mapNotNull null
+            val u=radial*(1.0/radius)
+            val n=Point(-u.y,u.x)
+            val tip=center+radial*.80
+            val depth=radius*(3.5/90.0)
+            val base=tip-u*depth
+            val half=sqrt(3.0)*depth
+            CarrierOriginArrow(origin,tip,base+n*half,base-n*half,radius*(1.8/90.0))
+        }
+    }
     data class StationArt(val a:Point,val b:Point,val tip:Point,val chit:Point,val cargo:Point,val pad:Point,val inset:Boolean,val resource:String)
     fun stations(padOverrides:Map<String,Point> = emptyMap()):List<StationArt> {
         val occupied=mutableListOf<Point>()

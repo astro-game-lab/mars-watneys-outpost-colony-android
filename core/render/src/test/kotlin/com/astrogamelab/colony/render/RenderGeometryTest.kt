@@ -8,6 +8,52 @@ import org.junit.Test
 
 class RenderGeometryTest {
     private val json=Json{ignoreUnknownKeys=true}
+    @Test fun everyLogisticsHubArrowPointsToItsFixedCarrierOrigin(){
+        val cases=(1..9).flatMap{i->
+            GZIPInputStream(javaClass.getResourceAsStream("/public-fixtures-$i.json.gz")!!).bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}
+        }
+        val covered=mutableSetOf<Pair<String,Int>>()
+        var hubCount=0
+        for(item in cases){
+            val snap=json.decodeFromJsonElement<PublicSnapshot>(item.jsonObject["expected"]!!)
+            val v=snap.view;val world=WorldGeometry(v);val pg=v.prosperityGeometry?:continue
+            val hubs=pg.logisticsHubs
+            for(tile in world.graph.tiles.filter{it.id !in hubs})assertTrue(world.carrierOriginArrows(tile.id).isEmpty())
+            if(hubs.isEmpty())continue
+            covered+=v.config.scenarioId!! to v.config.seats
+            assertEquals(if(v.config.seats<=4)1 else 2,hubs.size)
+            for(hub in hubs){
+                hubCount++
+                val center=world.tile(hub);val arrows=world.carrierOriginArrows(hub)
+                val tile=world.graph.tiles.single{it.id==hub}
+                assertEquals(3,arrows.size)
+                assertEquals(pg.carrierOrigins.filter{it.hub==hub}.toSet(),arrows.map{it.origin}.toSet())
+                assertEquals(setOf(0,2,4),arrows.map{tile.corners.indexOf(it.origin.from)}.toSet())
+                for(a in arrows){
+                    val from=world.vertex(a.origin.from);val to=world.vertex(a.origin.to);val radius=from.distance(center)
+                    val edge=world.graph.edges.getValue(a.origin.edge)
+                    assertEquals(setOf(a.origin.from,a.origin.to),edge.ends.toSet())
+                    assertFalse(edge.tiles.contains(hub))
+                    val depth=radius*3.5/90.0
+                    val headBase=(a.left+a.right)*.5
+                    assertEquals(radius*.80,center.distance(a.tip),1e-6)
+                    assertEquals(radius*.20,from.distance(a.tip),1e-6)
+                    assertEquals(radius*.80-depth,center.distance(headBase),1e-6)
+                    assertEquals(depth,headBase.distance(a.tip),1e-6)
+                    assertEquals(2*kotlin.math.sqrt(3.0)*depth,a.left.distance(a.right),1e-6)
+                    assertEquals(radius*1.8/90.0,a.stroke,1e-6)
+                    // A shaftless, wide 120 degree tip; both sides are exactly 2*depth.
+                    assertEquals(2*depth,a.left.distance(a.tip),1e-6)
+                    assertEquals(2*depth,a.right.distance(a.tip),1e-6)
+                    assertTrue(center.distance(to)>radius)
+                    assertTrue(a.tip.distance(to)<headBase.distance(to))
+                    for(point in listOf(a.tip,a.left,a.right))assertTrue(point.distance(center)<radius)
+                }
+            }
+        }
+        assertEquals(setOf("trade-routes","territorial-trade").flatMap{s->(3..6).map{s to it}}.toSet(),covered)
+        assertEquals(12,hubCount)
+    }
     @Test fun exactRoutesAndCameraAcrossEveryConfiguration(){
         val refs=javaClass.getResourceAsStream("/render-reference.json")!!.bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}.associateBy{it.jsonObject["id"]!!.jsonPrimitive.content}
         var count=0
