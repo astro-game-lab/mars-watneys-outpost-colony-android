@@ -12,7 +12,10 @@ emulator -avd colony-ci -no-window -no-audio -no-boot-anim -no-snapshot -no-metr
 emu=$!
 cleanup() {
   timeout 10 adb pull /sdcard/Android/data/com.astrogamelab.colony.android/files/qa captures/ >/dev/null 2>&1 || true
-  timeout 10 adb pull /sdcard/Android/media/com.astrogamelab.colony.android captures/ >/dev/null 2>&1 || true
+  timeout 30 adb pull /sdcard/Android/media/com.astrogamelab.colony.android captures/ >/dev/null 2>&1 || true
+  # Passing native screenshots remain ephemeral. Retain their existence and
+  # byte digests in the qualification log without any extra Actions storage.
+  find captures app/build/outputs -type f -name 'discovery-*.png' -print0 | sort -z | xargs -0 -r sha256sum || true
   timeout 10 adb logcat -d -t 500 > captures/logcat.txt 2>&1 || true
   timeout 10 adb emu kill >/dev/null 2>&1 || true
   kill "$emu" 2>/dev/null || true

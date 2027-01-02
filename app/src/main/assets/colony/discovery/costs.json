@@ -1,0 +1,54 @@
+{
+  "build": {
+    "road": {
+      "P": 1,
+      "M": 1
+    },
+    "habitat": {
+      "P": 1,
+      "M": 1,
+      "O": 1,
+      "F": 1
+    },
+    "base": {
+      "F": 2,
+      "W": 3
+    },
+    "depot": {
+      "F": 2,
+      "W": 2
+    },
+    "rover": {
+      "P": 1,
+      "O": 1
+    },
+    "colonist": {
+      "M": 1,
+      "P": 1,
+      "O": 1,
+      "F": 1
+    },
+    "crew": {
+      "O": 1,
+      "W": 1
+    },
+    "boost": {
+      "O": 1
+    }
+  },
+  "movement": {
+    "base": 4,
+    "oxygen": 2,
+    "edgeCapacity": 2,
+    "cargoCapacity": 2
+  },
+  "credits": {
+    "start": 2,
+    "noYield": 1,
+    "reveal": 2,
+    "rate": 3,
+    "buy": 2,
+    "buyLimit": 2,
+    "tribute": 1
+  }
+}

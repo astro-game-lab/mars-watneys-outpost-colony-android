@@ -1,5 +1,5 @@
 {
-  "upstream": "f85e971ab8389014e10146d11687d8cafcae93ba",
+  "upstream": "02e5ce3be2a5244cf529aa474ff0c6847dc112eb",
   "fixtures": [
     {
       "id": "base-3-fixed",
@@ -1306,6 +1306,258 @@
       "mode": "variable",
       "sha256": "e8371bf9fe7aa6d04fcd6587ebade232e2c6c41136c7d5079a8f0e992c4f40ca",
       "steps": 79
+    },
+    {
+      "id": "discovery-new-horizons-3-variable",
+      "profileId": "discovery/new-horizons/3/variable/v1",
+      "version": 6,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "36550221149a5ddc84a53845a1f8ecdaacc75056b3fed63bc32718fe59322f87",
+      "steps": 202
+    },
+    {
+      "id": "discovery-new-horizons-4-variable",
+      "profileId": "discovery/new-horizons/4/variable/v1",
+      "version": 6,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "ee4de084536a0a1df4b8097a575740d8d4fb3802ed7cf2a26908af735b37c66f",
+      "steps": 320
+    },
+    {
+      "id": "discovery-new-horizons-5-variable",
+      "profileId": "discovery/new-horizons/5/variable/v1",
+      "version": 6,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "f3b9c4d5b66d031a229c781b5d7717d2b40ae3ff72a10a3f7d93baca3b4538ab",
+      "steps": 320
+    },
+    {
+      "id": "discovery-new-horizons-6-variable",
+      "profileId": "discovery/new-horizons/6/variable/v1",
+      "version": 6,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "aad51f9205bb84de8e13be005ef05354e689784a7fbe361e8443449ee57cfa87",
+      "steps": 320
+    },
+    {
+      "id": "discovery-pirate-outposts-3-variable",
+      "profileId": "discovery/pirate-outposts/3/variable/v1",
+      "version": 6,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "8c06e8a63279ab9a15890de699d37724ac68f886d16d0e89a556d04f60cc1808",
+      "steps": 320
+    },
+    {
+      "id": "discovery-pirate-outposts-4-variable",
+      "profileId": "discovery/pirate-outposts/4/variable/v1",
+      "version": 6,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "ec74a73387d9c1dd166b07c8eeef64d4abd6fc409e5edf91a364fe3a334f33bc",
+      "steps": 320
+    },
+    {
+      "id": "discovery-pirate-outposts-5-variable",
+      "profileId": "discovery/pirate-outposts/5/variable/v1",
+      "version": 6,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "6f4d4a9eb459692b0e13f8d9cfd9ec4095e65dbcb75d0edc91a1284c382ada77",
+      "steps": 320
+    },
+    {
+      "id": "discovery-pirate-outposts-6-variable",
+      "profileId": "discovery/pirate-outposts/6/variable/v1",
+      "version": 6,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "6ec3e24c1c6aadf827080c192d75034987b2b1744d7a562769a4131ea659372a",
+      "steps": 320
+    },
+    {
+      "id": "discovery-meteorite-recovery-3-variable",
+      "profileId": "discovery/meteorite-recovery/3/variable/v1",
+      "version": 6,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "24a9e88d18146492e4075dd68f697774bb33b73d659921477b3fb3800455a312",
+      "steps": 320
+    },
+    {
+      "id": "discovery-meteorite-recovery-4-variable",
+      "profileId": "discovery/meteorite-recovery/4/variable/v1",
+      "version": 6,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "caa41c12d18d10457707e664fb387238a9c84e80b777949722e4abce1a449f18",
+      "steps": 320
+    },
+    {
+      "id": "discovery-meteorite-recovery-5-variable",
+      "profileId": "discovery/meteorite-recovery/5/variable/v1",
+      "version": 6,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "23f410f5da1b859957f403f4adacfd3cdf6ed88ebfd7574332c9aac6f16af0c7",
+      "steps": 320
+    },
+    {
+      "id": "discovery-meteorite-recovery-6-variable",
+      "profileId": "discovery/meteorite-recovery/6/variable/v1",
+      "version": 6,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "88b57f1091852da08898fc2fccd3b2138f6ffc17aa0b8287d8007e4bf0406a65",
+      "steps": 320
+    },
+    {
+      "id": "discovery-research-partnerships-3-variable",
+      "profileId": "discovery/research-partnerships/3/variable/v1",
+      "version": 6,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "717d60504f42e4a4a97b3df00245e9316e93a4e64a58dae28ce34337c0e3032e",
+      "steps": 320
+    },
+    {
+      "id": "discovery-research-partnerships-4-variable",
+      "profileId": "discovery/research-partnerships/4/variable/v1",
+      "version": 6,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "d95d8936acc9381fa92706dc088ad54bf3b682b90184ff2cb3a8bfbfcd5add44",
+      "steps": 320
+    },
+    {
+      "id": "discovery-research-partnerships-5-variable",
+      "profileId": "discovery/research-partnerships/5/variable/v1",
+      "version": 6,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "0f42dbd8951070f2f89581661125198eb37f71126acc64bfe24620e382f76174",
+      "steps": 320
+    },
+    {
+      "id": "discovery-research-partnerships-6-variable",
+      "profileId": "discovery/research-partnerships/6/variable/v1",
+      "version": 6,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "f55a2a0e9c6d91330b37976c76a86ded734ed1cf34bcce5f88f2003d04a0dd56",
+      "steps": 320
+    },
+    {
+      "id": "discovery-grand-discovery-3-variable",
+      "profileId": "discovery/grand-discovery/3/variable/v1",
+      "version": 6,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "91b181f47f15e10c6c4803a1109bf6f7bffd3f0e3777b5946e56a76143ea6356",
+      "steps": 320
+    },
+    {
+      "id": "discovery-grand-discovery-4-variable",
+      "profileId": "discovery/grand-discovery/4/variable/v1",
+      "version": 6,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "3c6662ff9ccb2d768e76e4400e0321aabd686d42bd542a21473b94ce8758a3f9",
+      "steps": 320
+    },
+    {
+      "id": "discovery-grand-discovery-5-variable",
+      "profileId": "discovery/grand-discovery/5/variable/v1",
+      "version": 6,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "bbc3dccf45fcd794cf30c6005c15c094378db387761e95d19b05f3d9f876a9b7",
+      "steps": 320
+    },
+    {
+      "id": "discovery-grand-discovery-6-variable",
+      "profileId": "discovery/grand-discovery/6/variable/v1",
+      "version": 6,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "b4a516becbe875ca7c9c01fd0fd7de7f00b256a0fd16c3be1081c71d6ca0efd9",
+      "steps": 320
+    },
+    {
+      "id": "discovery-martian-renaissance-3-variable",
+      "profileId": "discovery/martian-renaissance/3/variable/v1",
+      "version": 6,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "a0e1daa1ca22fbb9c8df036e6dc60d89985abb8fffe39fc55b3930556e58d765",
+      "steps": 320
+    },
+    {
+      "id": "discovery-martian-renaissance-4-variable",
+      "profileId": "discovery/martian-renaissance/4/variable/v1",
+      "version": 6,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "e78f19052c6e64b6da2b3ccd17c85bfe24cf3a26d20bdffb05da1d64f5e2d563",
+      "steps": 320
+    },
+    {
+      "id": "discovery-martian-renaissance-5-variable",
+      "profileId": "discovery/martian-renaissance/5/variable/v1",
+      "version": 6,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "354ccde315dd2c31a9c9532910d7e52f8b4bec62699399e376a77f370ca2b853",
+      "steps": 320
+    },
+    {
+      "id": "discovery-martian-renaissance-6-variable",
+      "profileId": "discovery/martian-renaissance/6/variable/v1",
+      "version": 6,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "e6fd94bbcf0ba4bc4d8b3bcffd0aac59d7c26091d6aa78b53cfd848b3b921e28",
+      "steps": 320
+    },
+    {
+      "id": "discovery-survey-expedition-3-variable",
+      "profileId": "discovery/survey-expedition/3/variable/v1",
+      "version": 6,
+      "seats": 3,
+      "mode": "variable",
+      "sha256": "8f2f651d720a66dfb4bef20f394da8a82340ca5fbfc28e553de90034e4404ea3",
+      "steps": 304
+    },
+    {
+      "id": "discovery-survey-expedition-4-variable",
+      "profileId": "discovery/survey-expedition/4/variable/v1",
+      "version": 6,
+      "seats": 4,
+      "mode": "variable",
+      "sha256": "d441ea9b47fb71c331274cab201c96e013084d4708e5161a72fd3c0d2024d33f",
+      "steps": 320
+    },
+    {
+      "id": "discovery-survey-expedition-5-variable",
+      "profileId": "discovery/survey-expedition/5/variable/v1",
+      "version": 6,
+      "seats": 5,
+      "mode": "variable",
+      "sha256": "d31a6af704c5d423497f504558fac90bbc265955a9ba8cbdb25ddb45b95f8b22",
+      "steps": 320
+    },
+    {
+      "id": "discovery-survey-expedition-6-variable",
+      "profileId": "discovery/survey-expedition/6/variable/v1",
+      "version": 6,
+      "seats": 6,
+      "mode": "variable",
+      "sha256": "4cca71926a8bb5292e923bee28eb95af6180d5ddd13a98e1d5cc590cd5af71f1",
+      "steps": 320
     }
   ]
 }

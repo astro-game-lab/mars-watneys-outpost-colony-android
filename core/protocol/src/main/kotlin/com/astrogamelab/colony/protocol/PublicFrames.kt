@@ -4,9 +4,12 @@ import kotlinx.serialization.json.*
 
 /** Public-only protocol. A frame either commits atomically or leaves previous state intact. */
 private val json = Json { ignoreUnknownKeys = true; explicitNulls = false; isLenient = false; coerceInputValues = false }
+// Legacy envelope remains additive. New v6 projection subtrees are strict
+// to fail closed if a server accidentally includes unknown nested private fields.
+private val strictDiscoveryJson=Json { ignoreUnknownKeys=false; explicitNulls=false; isLenient=false }
 private const val MAX_FRAME = 2 * 1024 * 1024
 private const val MAX_SEQ = 9_007_199_254_740_991L
-private val excluded = setOf("hand","cards","resources","basic","commodities","development","held","layout","seed","initial","log","fog","deck","deckSize","available","owed","offer","lastTrade","progressChoice","choice","effect","privateIds","targets","rewardCards","stationBag","known","pendingPort","retreat","contract","token","proof","email","memory","mySamples","pool","pools","spent","hands","deckDiscard","prosperityFlow","replacedTurn","attempted")
+private val excluded = setOf("hand","cards","resources","basic","commodities","development","held","layout","seed","initial","log","fog","deck","deckSize","available","owed","offer","lastTrade","progressChoice","choice","effect","privateIds","targets","rewardCards","stationBag","known","pendingPort","retreat","contract","token","proof","email","memory","mySamples","pool","pools","spent","hands","deckDiscard","prosperityFlow","replacedTurn","attempted","clock")
 private val eventFields = mapOf(
     "dice" to setOf("roll"), "award" to setOf("award"), "turn" to setOf("actor","turn"),
     "structure" to setOf("actor","kind","vertex"), "route" to setOf("actor","kind","edge"),
@@ -18,6 +21,9 @@ private val eventFields = mapOf(
     "outbreak" to setOf("deployed","cleared"),
     "contamination" to setOf("actor"), "credits" to setOf("actor","change"),
     "carrier" to setOf("actor","edge"),"invasion" to setOf("occupied"),"capture" to setOf("actor","change"),
+    "discoveryReveal" to setOf("actor","tile","resource"),"discoveryCapture" to setOf("tile","participants","hero","rolls"),
+    "discoverySearch" to setOf("actor","die","tile"),"discoveryChase" to setOf("actor","rover","die","success"),
+    "discoveryDelivery" to setOf("actor","mission"),"discoveryFound" to setOf("actor","vertex"),
     "haulerUpgrade" to setOf("actor","level"),"cargoDelivery" to setOf("actor","count"), "finished" to setOf("winner","winners")
 )
 private val frontier = setOf("beyond-the-outpost","territories","into-the-unknown","across-the-barrens","lost-expedition","science-exchange","pirate-territory","great-projects","uncharted-lands","sentinel-outbreak")
@@ -105,6 +111,10 @@ class PublicFrameReducer(private val matchId: String) {
         val decoded = json.decodeFromJsonElement<PublicSnapshot>(JsonObject(snapshot + ("view" to raw)))
         // Compatibility checks run before committing any field.
         validate(decoded)
+        if(decoded.view.version==6){
+            strictDiscoveryJson.decodeFromJsonElement<Discovery>(raw.getValue("discovery"))
+            strictDiscoveryJson.decodeFromJsonElement<DiscoveryGeometry>(raw.getValue("discoveryGeometry"))
+        }
         val notices = mutableListOf<PublicEvent>()
         var previous = -1L
         val batches = frame["events"]?.jsonArray ?: JsonArray(emptyList())
@@ -118,6 +128,10 @@ class PublicFrameReducer(private val matchId: String) {
                 val payload = event.jsonObject
                 val type = payload.requiredString("type")
                 val allowed = eventFields[type]
+                if(type.startsWith("discovery")&&allowed!=null){
+                    require(decoded.view.version==6&&payload.keys.all{it=="type"||it in allowed})
+                    validateDiscoveryEvent(decoded.view,type,payload)
+                }
                 if(eventSeq > state.seq && !resync && allowed != null && notices.size < 1024)
                     notices += PublicEvent(EventId(eventSeq,index),type,JsonObject(payload.filterKeys { it == "type" || it in allowed }))
             }
@@ -149,13 +163,14 @@ private fun audit(value: JsonElement, depth: Int = 0) {
 }
 private fun validate(s: PublicSnapshot) {
     val v=s.view; val c=v.config; val g=v.geometry
-    if(v.version !in 1..5 || c.rulesetVersion?.let { it != 1 } == true ||
+    if(v.version !in 1..6 || c.rulesetVersion?.let { it != 1 } == true ||
         when(c.gameType) {
             "base" -> v.version != 1 || c.scenarioId != null
             "ascendancy" -> v.version != 3 || c.scenarioId != null
             "frontier" -> c.scenarioId !in frontier || v.version != if(c.scenarioId == "sentinel-outbreak") 4 else 2
             "dominion" -> v.version != 4 || c.scenarioId !in dominion
             "prosperity" -> v.version != 5 || c.scenarioId !in prosperity || c.mapRevision != (if(c.scenarioId=="field-survey")2027 else 2026)
+            "discovery" -> v.version != 6 || c.scenarioId !in discoveryScenarios || c.mapRevision != 2027 || c.rulesetVersion!=1 || c.mode!="variable" || c.profileId!="discovery/${c.scenarioId}/${c.seats}/${c.mode}/v1"
             else -> true
         }) throw UnsupportedProfile()
     require(c.seats in 3..6 && c.mode in setOf("fixed","variable"))
@@ -184,12 +199,13 @@ private fun validate(s: PublicSnapshot) {
         require(pg.carrierOrigins.all{it.edge in g.edges && it.from in g.vertices && it.to in g.vertices && it.hub in tiles})
         require(pg.blockedVertices.all{it in g.vertices} && pg.facilitySites.all{(t,f)->t in tiles && f.center in g.vertices && f.spokes.all{it in g.vertices}})
         require(v.bridges.all{(e,n)->e in pg.bridgeSites && n in owners && v.roads[e]==n})
-        v.prosperityPhase?.let{require(it.actor in owners && it.turn>=0 && it.id.matches(Regex("prosperity-[0-9]+")))}
+        v.prosperityPhase?.let{require(it.actor in owners && it.turn?.let{n->n>=0}==true && it.id?.matches(Regex("prosperity-[0-9]+"))==true)}
         v.survey?.let{require((it.contaminatedHolder==null || it.contaminatedHolder in owners) && it.winTargets.size==c.seats)}
         v.creditStatus?.let{require(it.balances.size==c.seats && it.balances.all{n->n>=0} && it.wealth.size==c.seats)}
         v.carriers?.let{require(it.supply>=0 && it.pieces.all{p->p.edge in g.edges && p.from in g.vertices && p.to in g.vertices})}
         v.invasion?.let{require(it.occupation.all{(t,n)->t in tiles && n>=0} && it.captured.size==c.seats && it.captured.all{n->n>=0} && it.guardians.all{(e,u)->e in g.edges && u.owner in owners && u.rank in 1..3})}
         v.freight?.let{require(it.haulers.map{h->h.owner}==owners.toList() && it.haulers.all{h->(h.position==null || h.position in g.vertices) && h.level in 1..5 && h.movement>=0 && h.delivered>=0} && it.obstacles.all{o->o.edge in g.edges})}
     }
+    if(v.version==6)validateDiscovery(v) else require(v.discovery==null&&v.discoveryGeometry==null)
     require(s.closed==null || s.closed=="finished")
 }

@@ -30,12 +30,13 @@ import androidx.compose.ui.semantics.semantics
         when(kind){
             "menu"->{for(y in listOf(5f,12f,19f))line(3f,y,21f,y)}
             "close"->{line(5f,5f,19f,19f);line(5f,19f,19f,5f)}
-            "leave-game","building-costs","mission","back","hauler"->{
+            "leave-game","building-costs","mission","mission-progress","back","hauler"->{
                 // Match the established Colony web button glyphs (24-unit viewBox).
                 val path = when(kind){
                     "hauler"->"M2 7h12v11H2zM14 10h4l4 4v4h-8M17 10v4h5M6 18a2 2 0 1 0 4 0M16 18a2 2 0 1 0 4 0"
                     "leave-game"->"M10 3H3v18h7M8 12h13m-5-5 5 5-5 5"
                     "building-costs"->"M3 3h18v18H3zM7 8h1m4 0h5M7 12h1m4 0h5M7 16h1m4 0h5"
+                    "mission-progress"->"M3 4v16H21M6 17l4-7 4 3 6-8M16 5h4v4"
                     "mission"->"M7 8a5 5 0 1 1 7.5 4.3Q12 14 12 16M12 20v.2"
                     else->"M10 4l-8 8 8 8M2 12h20"
                 }

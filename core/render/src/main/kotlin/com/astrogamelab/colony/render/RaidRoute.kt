@@ -19,7 +19,7 @@ private fun lineDistance(q:Point,a:Point,b:Point):Double{
 }
 fun marauderRoute(v:PublicView):RaidLayout? {
     if(v.raid==null)return null
-    return if(v.version in setOf(4,5))dominionRaidRoute(v.geometry,v.stations)else baseRaidRoute(v.geometry,v.stations)
+    return if(v.version in setOf(4,5,6))dominionRaidRoute(v.geometry,v.stations)else baseRaidRoute(v.geometry,v.stations)
 }
 private fun lattice(v:Vertex)=Lattice(v.x,v.y)
 private fun lattice(v:GraphTile)=Lattice(v.x,v.y)

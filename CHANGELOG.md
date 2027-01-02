@@ -1,3 +1,23 @@
+## 1.2.0 RC3 — Building costs and public spectator consistency
+
+- Align building cost illustrations and names on one centerline, leave an eight-unit gap and remove redundant VP/action labels under the item names. Resource quantities and canonical order remain unchanged.
+- Remove prose from the cost-card footer. Keep relevant rules in the right-hand Mission instructions, including Occupation's immediately resolved development cards and Discovery's Exchange License exception, without repeating existing rules.
+- The native app remains read-only and renders no private player countdown.
+- Increment versionCode to 16; preserve the package and signing identity.
+
+## 1.2.0 RC2 — Discovery feedback
+
+- Canonical Power, Materials, Oxygen, Food, Water resource icon order in Discovery building costs, with unchanged upstream recipes.
+- Guide placement and camera bounds stay fixed when the Space Pirate, Rovers or cargo move. Mission progress maintains the exact 42-unit terrain gutter; the parked Pirate remains reachable by panning; cargo and transit markers adapt inward to stay clear of fixed guide cards.
+- Public map inspection retains its existing five-second reading interval independently of incoming bot/live events; each new tap restarts the interval. No exchange-for-Credits player action is introduced to the read-only spectator.
+- Increment versionCode to 15; preserve the package and signing identity.
+
+## 1.2.0 RC1 — Discovery spectator candidate
+
+- Add native read-only support for Colony 1.7.0's seven Discovery scenarios, 3–6 players: mobile Rover chits, collision-aware cargo, Depots, revealed mission facilities, research benefits, Mission Control markers, owner-coloured Space Pirate, mission progress lanes and public mission VP breakdown.
+- Preserve the existing 146 legacy configurations, fixed camera/overlay behavior, QR authorization, private invitation, remote navigation and touch/pan/zoom controls. No player hand, hidden fog, or player action controls.
+- Match the approved source artwork byte-for-byte; qualification requires exact upstream public fixtures and independent Android TV, tablet, and phone checks. Increment versionCode to 14, keep package and signing identity.
+
 ## 1.1.0 — Prosperity
 
 - Owner accepted RC7 on January 1, 2027. The stable version includes all RC1–RC7 changes below and retains the same package ID and signing identity for in-place upgrades.

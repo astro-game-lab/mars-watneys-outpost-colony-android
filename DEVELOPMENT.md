@@ -14,3 +14,13 @@
 - Native geometry is compared to the exact upstream decorative route for each supported configuration. Source screenshots, device qualification and live integration remain release gates.
 
 - CI storage: the checked, unsigned release APK is retained for seven days for the existing signing and qualification gate. Passing diagnostic output stays in job logs; artifacts contain only small failure diagnostics and expire after one day. Build, gateway, Google TV, tablet and phone checks remain mandatory.
+
+
+## Discovery native public contract
+
+- Candidate 1.2.0 RC3 (versionCode 16) handles engine v6, seven explicit scenario profiles and all four seat counts. Prior 146 fixtures must match the accepted 1.1.0 digest exactly; the generated manifest drives sharding and full profile checks.
+- `DiscoveryModel.kt` defines the strict nested v6 DTOs and validates visible geometry, ownership, cargo capacity/identity, profile and public mission scores. The existing envelope, pairing and read-only network model are unchanged.
+- `DiscoveryGeometry.kt` ports the shared SVG layout using only public DTOs. JVM tests compare each visible Rover and Depot cargo against exact upstream JS world coordinates, including actual committed transition scenes, the fixed 42-unit guide gutter, adaptive outer cargo and transit placement. New original PNG bytes and source-derived guide costs/instructions are verified against the pinned upstream.
+- Native Compose renders separate Mission progress lanes, public player score breakdown, facility and cargo inspections; map-stable top panels, D-pad Pan/Back and touch zoom remain. The new emulator matrix captures every Discovery scenario in each seat-count band and verifies lane and modal semantics. Passing capture hashes stay in logs; no new passing diagnostic upload.
+- The isolated Worker gateway harness admits public Base and Discovery games and private invited Discovery, checks live deltas/reconnect, leave and authorization refresh. No player API access is added to the app.
+- Both upstream scripts and the fixture manifest pin Colony 1.7.0 RC3 at `02e5ce3be2a5244cf529aa474ff0c6847dc112eb` (tree `c43749f52a3b577c12da8ff66676bb254da81fc1`). The manifest covers 174 configurations (146 legacy, 28 Discovery) and 37 Discovery transition scenes; qualification independently regenerates all fixtures and guide data and verifies source artwork bytes. Never use mutable concept or development snapshots as a release pin.

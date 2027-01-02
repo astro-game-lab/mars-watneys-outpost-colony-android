@@ -8,6 +8,45 @@ import org.junit.Test
 
 class RenderGeometryTest {
     private val json=Json{ignoreUnknownKeys=true}
+    private val manifest by lazy{javaClass.getResourceAsStream("/manifest.json")!!.bufferedReader().use{json.parseToJsonElement(it.readText()).jsonObject.getValue("fixtures").jsonArray}}
+    private val shardCount get()=(manifest.size+17)/18
+    private fun assertPoint(p:Point,raw:JsonElement){
+        val xy=raw.jsonArray
+        assertEquals(xy[0].jsonPrimitive.double,p.x,1e-6)
+        assertEquals(xy[1].jsonPrimitive.double,p.y,1e-6)
+    }
+    private fun discoveryReference(v:PublicView,ref:JsonObject){
+        val world=WorldGeometry(v)
+        val stops=marauderRoute(v)?.stops?.map{world.coord(it.x.toDouble(),it.y.toDouble())}.orEmpty()
+        val anchors=world.discoveryGuideAnchors(stops)
+        val envelope=ref.getValue("guideEnvelope").jsonObject
+        assertEquals(envelope.getValue("left").jsonPrimitive.double,anchors.left-42,1e-6)
+        assertEquals(envelope.getValue("right").jsonPrimitive.double,anchors.right+42,1e-6)
+        val layout=world.discoveryPieces()
+        val rr=ref.getValue("rovers").jsonArray
+        val dd=ref.getValue("depots").jsonArray
+        assertEquals(rr.size,layout.rovers.size);assertEquals(dd.size,layout.depots.size)
+        fun verifyCargo(actual:List<VisibleCargo>,raw:JsonObject){
+            val expected=raw.getValue("cargoLayout").jsonArray
+            assertEquals(expected.size,actual.size)
+            for((cargo,entry) in actual.zip(expected)){
+                val c=entry.jsonObject
+                assertEquals(c.getValue("id").jsonPrimitive.content,cargo.id)
+                assertEquals(c.getValue("kind").jsonPrimitive.content,cargo.kind)
+                assertEquals(c.getValue("quantity").jsonPrimitive.int,cargo.quantity)
+                assertEquals(c.getValue("radius").jsonPrimitive.double,cargo.radius,1e-6)
+                assertPoint(cargo.at,c.getValue("at"))
+            }
+        }
+        for((rover,entry) in layout.rovers.zip(rr)){
+            val r=entry.jsonObject;assertEquals(r.getValue("id").jsonPrimitive.content,rover.rover.id)
+            assertPoint(rover.at,r.getValue("at"));verifyCargo(rover.cargo,r)
+        }
+        for((depot,entry) in layout.depots.zip(dd)){
+            val d=entry.jsonObject;assertEquals(d.getValue("vertex").jsonPrimitive.content,depot.vertex)
+            assertPoint(depot.at,d.getValue("at"));verifyCargo(depot.cargo,d)
+        }
+    }
     @Test fun cameraRequiresUsableViewportWithoutChangingValidFit(){
         for((w,h) in listOf(0.0 to 900.0,900.0 to 0.0,40.0 to 500.0,500.0 to 40.0,39.0 to 39.0,Double.NaN to 500.0,500.0 to Double.POSITIVE_INFINITY)){
             assertFalse("Transient viewport $w x $h",canFitCamera(w,h,20.0))
@@ -20,7 +59,7 @@ class RenderGeometryTest {
         assertEquals(minOf(1.1,1880.0/1800.0,926.0/900.0),camera.scale,1e-9)
     }
     @Test fun everyLogisticsHubArrowPointsToItsFixedCarrierOrigin(){
-        val cases=(1..9).flatMap{i->
+        val cases=(1..shardCount).flatMap{i->
             GZIPInputStream(javaClass.getResourceAsStream("/public-fixtures-$i.json.gz")!!).bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}
         }
         val covered=mutableSetOf<Pair<String,Int>>()
@@ -68,7 +107,7 @@ class RenderGeometryTest {
     @Test fun exactRoutesAndCameraAcrossEveryConfiguration(){
         val refs=javaClass.getResourceAsStream("/render-reference.json")!!.bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}.associateBy{it.jsonObject["id"]!!.jsonPrimitive.content}
         var count=0
-        for(i in 1..9){
+        for(i in 1..shardCount){
             val array=GZIPInputStream(javaClass.getResourceAsStream("/public-fixtures-$i.json.gz")!!).bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}
             for(item in array){
                 val fixture=item.jsonObject;val id=fixture["id"]!!.jsonPrimitive.content
@@ -86,6 +125,38 @@ class RenderGeometryTest {
                     assertEquals(id,pads.keys,route.pads.keys)
                     pads.forEach{(k,xy)->val p=route.pads.getValue(k);assertEquals(xy.jsonArray[0].jsonPrimitive.double,p.x,1e-5);assertEquals(xy.jsonArray[1].jsonPrimitive.double,p.y,1e-5)}
                 }
+                if(v.version==6){
+                    val fullRef=refs.getValue(id).jsonObject
+                    discoveryReference(v,fullRef.getValue("discovery").jsonObject)
+                    // Static layout is invariant even when the Pirate is taken from its
+                    // parked frame or cargo/rovers appear at the outer board edge.
+                    val wg=WorldGeometry(v)
+                    val stops=route?.stops?.map{wg.coord(it.x.toDouble(),it.y.toDouble())}.orEmpty()
+                    val layout=wg.discoveryGuideLayout(stops)
+                    val physical=wg.graph.vertices.keys.map(wg::vertex)+v.discoveryGeometry?.surveySites.orEmpty().flatMap(wg::surveyCorners)
+                    val expectedRight=maxOf(physical.maxOf{it.x},stops.maxOfOrNull{it.x+28}?:Double.NEGATIVE_INFINITY)
+                    assertEquals(id,expectedRight+42.0,layout.missionProgressLeft,1e-6)
+                    val d=requireNotNull(v.discovery)
+                    if(d.pirate!=null){
+                        val parked=WorldGeometry(v.copy(discovery=d.copy(pirate=DiscoveryPirate())))
+                        val atTile=v.tiles.first{it.resource!="unknown"}.id
+                        val moved=WorldGeometry(v.copy(discovery=d.copy(pirate=DiscoveryPirate(owner=0,hex=atTile),rovers=emptyMap(),depots=emptyMap())))
+                        assertEquals(id,layout,parked.discoveryGuideLayout(stops))
+                        assertEquals(id,layout,moved.discoveryGuideLayout(stops))
+                        parked.discoveryPiratePosition()?.let{p->
+                            assertTrue(id,p.x-EXPEDITION_PIRATE_RADIUS>=layout.scene.left&&p.x+EXPEDITION_PIRATE_RADIUS<=layout.scene.right)
+                            assertTrue(id,p.y-EXPEDITION_PIRATE_RADIUS>=layout.scene.top&&p.y+EXPEDITION_PIRATE_RADIUS<=layout.scene.bottom)
+                        }
+                    }
+                    val scenes=fixture["scenes"]?.jsonArray.orEmpty();val expectedScenes=fullRef.getValue("scenes").jsonArray
+                    assertEquals(expectedScenes.size,scenes.size)
+                    for((scene,expected) in scenes.zip(expectedScenes)){
+                        assertEquals(scene.jsonObject.getValue("features"),expected.jsonObject.getValue("features"))
+                        val next=json.decodeFromJsonElement<PublicSnapshot>(scene.jsonObject.getValue("expected")).view
+                        discoveryReference(next,expected.jsonObject.getValue("layout").jsonObject)
+                        assertEquals(id,layout,WorldGeometry(next).discoveryGuideLayout(stops))
+                    }
+                }
                 val world=WorldGeometry(v)
                 val w=world.bounds(route?.stops?.map{world.coord(it.x.toDouble(),it.y.toDouble())}.orEmpty())
                 val camera=fitCamera(w,1920.0,966.0,1.1)
@@ -96,6 +167,7 @@ class RenderGeometryTest {
                 count++
             }
         }
-        assertEquals(146,count)
+        assertEquals(manifest.size,count)
+        assertTrue(count>=174)
     }
 }
