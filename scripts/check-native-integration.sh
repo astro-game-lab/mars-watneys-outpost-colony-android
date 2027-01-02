@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-revision=ceba7a6edd2204488b40350513a3cd3af3c0b246
+revision=7768d9f11c3f486c07b6bfa348f6651c30502983
 work="$(mktemp -d)"
 pid=
 cleanup(){ if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; rm -rf "$work"; }
@@ -17,4 +17,7 @@ pid=$!
 for i in $(seq 1 60); do if [[ -s "$work/native-port" ]]; then break; fi; kill -0 "$pid" || { cat "$work/native-harness.log"; exit 1; }; sleep 1; done
 export COLONY_LOCAL_GATEWAY_PORT="$(cat "$work/native-port")"
 cd "$root"
-./gradlew --no-daemon :core:network:test --tests '*LocalGatewayTest' --rerun-tasks
+if ! ./gradlew --no-daemon :core:network:test --tests '*LocalGatewayTest' --rerun-tasks; then
+  cat "$work/native-harness.log"
+  exit 1
+fi

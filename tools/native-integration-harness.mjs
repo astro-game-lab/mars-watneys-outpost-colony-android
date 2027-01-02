@@ -21,9 +21,9 @@ const prefix=enc({alg:"RS256",kid:"test"})+"."+enc({iss:"https://test.cloudflare
 const assertion=prefix+"."+Buffer.from(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",privateKey,new TextEncoder().encode(prefix))).toString("base64url");
 function makePlayer(){
  let cookie="";const page=crypto.randomUUID(),seatProof=crypto.randomUUID();
- return async function player(op,body={}){
+ return async function player(op,body={},allowConflict=false){
   const r=await fetch(origin+"/api/v1/"+op,{method:"POST",headers:{Origin:origin,Cookie:cookie,"Content-Type":"application/json","X-Colony":"1","X-Colony-Page":page,"X-Colony-Seat":seatProof},body:JSON.stringify(body)});
-  if(r.headers.has("set-cookie"))cookie=r.headers.get("set-cookie").split(";")[0];const out=await r.json();assert.equal(r.status,200,op+" "+JSON.stringify({error:out.error,status:out.status}));return out;
+  if(r.headers.has("set-cookie"))cookie=r.headers.get("set-cookie").split(";")[0];const out=await r.json();if(allowConflict&&r.status===409&&out.error==="Game changed")return null;assert.equal(r.status,200,op+" "+JSON.stringify({error:out.error,status:out.status}));return out;
  };
 }
 const discoveryConfig={gameType:"discovery",scenarioId:"grand-discovery",seats:3,mode:"variable",rulesetVersion:1,mapRevision:2027,fair:true};
@@ -63,6 +63,28 @@ const discoveryGame=soak?null:await game(false,null,discoveryConfig);
 const publicGames=[publicGame,...(discoveryGame?[discoveryGame]:[])];
 let invited=false;
 const advanced=new Set(soak?[publicGame.id]:[]);
+// QR setup and native admission can outlast the server's opening roll clock.
+// Poll the authorized seat immediately before commanding, rather than replaying
+// the room's initial view. If a timer advances the game between poll and
+// command, retry with a fresh revision; never fabricate a player action.
+async function advancePublicGame({player,id}){
+  const limit=Date.now()+8000;
+  let attempts=0;
+  while(Date.now()<limit){
+    const current=await player("poll",{id});
+    const action=current.view.actions.find(a=>a.type==="roll")??current.view.actions[0];
+    if(action){
+      const out=await player("command",{id,command:{version:current.view.version,id:"native-test-command-"+attempts++,actor:current.seat,revision:current.revision,action}},true);
+      if(out){
+        assert.ok(out.revision>current.revision,"Synthetic player command did not advance game");
+        console.log("Synthetic player command advanced",current.view.config.gameType??"base",current.view.phase,action.type,current.revision,out.revision);
+        return;
+      }
+    }
+    await new Promise(r=>setTimeout(r,200));
+  }
+  throw Error("No current authorized command committed within 8 seconds");
+}
 const server=createServer(async(req,res)=>{
  try{
   const chunks=[];for await(const data of req)chunks.push(data);
@@ -97,10 +119,8 @@ server.on("upgrade",async(req,socket,head)=>{
    const id=new URL("https://tv.example.invalid"+req.url).searchParams.get("id"),activeGame=publicGames.find(g=>g.id===id);
    if(activeGame&&!advanced.has(id)){
      advanced.add(id);setTimeout(async()=>{try{
-        const {player,id,initial}=activeGame;
-        const action=initial.view.actions.find(a=>a.type==="roll")??initial.view.actions[0];
-        await player("command",{id,command:{version:initial.view.version,id:"native-test-command",actor:initial.seat,revision:initial.revision,action}});
-     }catch(e){console.error("Synthetic player command failed");}},750);
+        await advancePublicGame(activeGame);
+     }catch(e){console.error("Synthetic player command failed:",e.message);process.exitCode=1;}},750);
    }
 
   });
