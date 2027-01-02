@@ -35,7 +35,7 @@ fun fitCamera(scene:Extents,width:Double,height:Double,maxScale:Double,margin:Do
 class WorldGeometry(val view:PublicView) {
     val graph=view.geometry
     private val origin=graph.bounds?.let{Point((it.x[0]+it.x[1])/2.0,(it.y[0]+it.y[1])/2.0)}?:Point(0.0,0.0)
-    val frontier=view.version in setOf(2,4,5)
+    val frontier=view.version in setOf(2,4,5,6)
     fun coord(x:Double,y:Double)=Point((x-origin.x)*45*sqrt(3.0),(y-origin.y)*45)
     fun vertex(id:String)=graph.vertices.getValue(id).let{coord(it.x.toDouble(),it.y.toDouble())}
     fun tile(id:String)=graph.tiles.first{it.id==id}.let{coord(it.x.toDouble(),it.y.toDouble())}
@@ -94,6 +94,13 @@ class WorldGeometry(val view:PublicView) {
         for(v in graph.vertices.values)result=result.include(coord(v.x.toDouble(),v.y.toDouble()),28.0)
         for(s in stationArt){result=result.include(s.chit,18.0);if(!frontier)result=result.include(s.pad,32.0)}
         view.prosperityGeometry?.surveySites?.forEach{result=result.include(surveyPoint(it),78.0,90.0)}
+        view.discoveryGeometry?.surveySites?.forEach{result=result.include(surveyPoint(it),78.0,90.0)}
+        if(view.discovery!=null){
+            val pieces=discoveryPieces()
+            pieces.rovers.forEach{r->result=result.include(r.at,EXPEDITION_ROVER_RADIUS+4);r.cargo.forEach{result=result.include(it.at,it.radius)}}
+            pieces.depots.forEach{d->d.cargo.forEach{result=result.include(it.at,it.radius)}}
+            discoveryPiratePosition()?.let{result=result.include(it,EXPEDITION_PIRATE_RADIUS)}
+        }
         for(s in stops)result=result.include(s,28.0)
         for((key,value) in graph.frame){if(value.size==2&&(if(key=="travel")view.travel else view.pirate)=="frame")result=result.include(coord(value[0],value[1]*3),28.0)}
         return result

@@ -1,0 +1,86 @@
+{
+  "source": "Owner-approved Discovery artwork; exact bytes",
+  "archiveSha256": "2cb2699f03d9667dd0f7ff2776711c64c0ebbf0bcfa86352e8a10cc11cede856",
+  "assets": [
+    {
+      "asset": "colonist.png",
+      "sha256": "bc8a140d69acafacfe7c1985ca81544efc81e16c58373877bc3ec00e7900d2f3",
+      "dimensions": [
+        400,
+        336
+      ]
+    },
+    {
+      "asset": "crew.png",
+      "sha256": "4f7c19f65c1de20a6276c35abf67a4f28e47ea8a83760f941989a18db4f8612b",
+      "dimensions": [
+        277,
+        343
+      ]
+    },
+    {
+      "asset": "depot.png",
+      "sha256": "d978da3508a5aca6ac2cf897f0d71d204ca35ddcc42b9646a4b8ef1ab2e8cb10",
+      "dimensions": [
+        331,
+        309
+      ]
+    },
+    {
+      "asset": "meteorite-field.png",
+      "sha256": "af050b99d6bd0a72e437f4e845298f964e42b0230d7534cbfd8cec704283dccd",
+      "dimensions": [
+        348,
+        221
+      ]
+    },
+    {
+      "asset": "meteorite.png",
+      "sha256": "89a8116cb5e9242a8632cd7dc729c5228fd53e8a03355e2743313afbebe525ba",
+      "dimensions": [
+        370,
+        307
+      ]
+    },
+    {
+      "asset": "mint.png",
+      "sha256": "8bd54ffe50119623c46a31172c6a9147feb973842b35de4bd59a410035b8f03f",
+      "dimensions": [
+        338,
+        269
+      ]
+    },
+    {
+      "asset": "mission-control.png",
+      "sha256": "9eda77f172d41f5d46a6f8dd39eea3376f91efc6501ca6ff0c67f0a1d88db5ea",
+      "dimensions": [
+        370,
+        314
+      ]
+    },
+    {
+      "asset": "pirate-outpost.png",
+      "sha256": "73a8f7c97b921c94c665ee7d48980473486abad9ac26413f0eab81eb4fe66848",
+      "dimensions": [
+        341,
+        297
+      ]
+    },
+    {
+      "asset": "prototype.png",
+      "sha256": "435d5298d8170a10af950dbd824e06c2e28694e5c41940f2faf48ab942c31cb2",
+      "dimensions": [
+        332,
+        298
+      ]
+    },
+    {
+      "asset": "research-station.png",
+      "sha256": "e3581b4d61fbf6e81eab1b2c3a6b07430e0aae72240e1a5654eb3e0743302446",
+      "dimensions": [
+        284,
+        299
+      ]
+    }
+  ]
+}

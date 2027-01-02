@@ -1,6 +1,8 @@
 package com.astrogamelab.colony.android
 
 import com.astrogamelab.colony.protocol.*
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.*
@@ -62,4 +64,25 @@ class CountLabelsTest {
         assertEquals("Atlas123 · Pirate Outpost encounter · 1 Rover lost",event("outpostBattle","lost",1))
         assertEquals("Atlas123 · Pirate Outpost encounter · 2 Rovers lost",event("outpostBattle","lost",2))
     }
+    @Test fun soleDiscoveryCaptureAnnouncesAutomaticHeroWithoutFabricatedDice(){
+        val payload=buildJsonObject{
+            put("tile","t3,1");put("hero",0);put("participants",buildJsonArray{add(0)})
+            put("rolls",buildJsonArray{})
+        }
+        val notice=eventText(PublicEvent(EventId(3,0),"discoveryCapture",payload),snapshot(1))
+        assertEquals("Pirate Outpost captured · Atlas123 is the automatic hero and earns the capture reward",notice)
+        assertFalse(notice.contains(" + "))
+    }
+
+    @Test fun discoveryRevealUsesCanonicalTerrainAndFacilityNames(){
+        val labels=mapOf("open" to "Open terrain","B" to "Barren ground",
+            "P" to "Solar plains","M" to "Mineral deposits","O" to "Atmospheric processing zones",
+            "F" to "Agricultural zones","W" to "Ice fields","pirate-outpost" to "Pirate Outpost",
+            "meteorite-field" to "Meteorite Field","research-station" to "Research Station")
+        for((resource,label) in labels){
+            val payload=buildJsonObject{put("actor",0);put("tile","t3,1");put("resource",resource)}
+            assertEquals("Atlas123 discovered $label",eventText(PublicEvent(EventId(1,0),"discoveryReveal",payload),snapshot(1)))
+        }
+    }
+
 }

@@ -26,9 +26,10 @@ function makePlayer(){
   if(r.headers.has("set-cookie"))cookie=r.headers.get("set-cookie").split(";")[0];const out=await r.json();assert.equal(r.status,200,op+" "+JSON.stringify({error:out.error,status:out.status}));return out;
  };
 }
-async function game(privateGame,name){
+const discoveryConfig={gameType:"discovery",scenarioId:"grand-discovery",seats:3,mode:"variable",rulesetVersion:1,mapRevision:2027,fair:true};
+async function game(privateGame,name,config={}){
  const player=makePlayer();await player("home");
- const {room:{id}}=await player("create",{seats:3,bots:["Easy","Easy"],private:privateGame,mode:"fixed",fair:true});
+ const {room:{id}}=await player("create",{seats:3,bots:["Easy","Easy"],private:privateGame,mode:"fixed",fair:true,...config});
  await player("start",{id});
  if(name)await player("invite-spectator",{id,name});
  const initial=await player("poll",{id});
@@ -58,7 +59,10 @@ async function soakRoom(){
  return {player:players[0],id,initial,timer};
 }
 const publicGame=soak?await soakRoom():await game(false);
-let invited=false,advanced=soak;
+const discoveryGame=soak?null:await game(false,null,discoveryConfig);
+const publicGames=[publicGame,...(discoveryGame?[discoveryGame]:[])];
+let invited=false;
+const advanced=new Set(soak?[publicGame.id]:[]);
 const server=createServer(async(req,res)=>{
  try{
   const chunks=[];for await(const data of req)chunks.push(data);
@@ -74,7 +78,7 @@ const server=createServer(async(req,res)=>{
     assert.equal(a.status,200);
   }
   if(!soak&&req.url.endsWith("/auth/device/status")&&r.ok&&j.name&&!invited){
-    invited=true;await game(true,j.name);await game(true,j.name);
+    invited=true;await game(true,j.name);await game(true,j.name,discoveryConfig);
   }
   res.writeHead(r.status,{"Content-Type":"application/json"});res.end(JSON.stringify(j));
  }catch{res.writeHead(503);res.end("{}")}
@@ -90,9 +94,10 @@ server.on("upgrade",async(req,socket,head)=>{
    upstreamSocket.addEventListener("close",()=>client.close());
    client.on("close",()=>upstreamSocket.close());
    upstreamSocket.accept();
-   if(!advanced&&new URL("https://tv.example.invalid"+req.url).searchParams.get("id")===publicGame.id){
-     advanced=true;setTimeout(async()=>{try{
-        const {player,id,initial}=publicGame;
+   const id=new URL("https://tv.example.invalid"+req.url).searchParams.get("id"),activeGame=publicGames.find(g=>g.id===id);
+   if(activeGame&&!advanced.has(id)){
+     advanced.add(id);setTimeout(async()=>{try{
+        const {player,id,initial}=activeGame;
         const action=initial.view.actions.find(a=>a.type==="roll")??initial.view.actions[0];
         await player("command",{id,command:{version:initial.view.version,id:"native-test-command",actor:initial.seat,revision:initial.revision,action}});
      }catch(e){console.error("Synthetic player command failed");}},750);

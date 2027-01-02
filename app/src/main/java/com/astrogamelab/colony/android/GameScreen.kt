@@ -38,13 +38,14 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.json.*
 import kotlin.math.min
 
-private val phases=mapOf("roll" to "Waiting to roll","action" to "Build, play cards or trade","initialHabitat" to "Placing starting Habitat","initialRoad" to "Placing starting route","start" to "Opening dice","discard" to "Resolving discard choices","trade" to "Trading","pirate" to "Moving the Space Pirate","finished" to "Game complete")
+private val phases=mapOf("roll" to "Waiting to roll","action" to "Build, play cards or trade","initialHabitat" to "Placing starting Habitat","initialRoad" to "Placing starting route","start" to "Opening dice","discard" to "Resolving discard choices","trade" to "Trading","pirate" to "Moving the Space Pirate","finished" to "Game complete","movement" to "Move Rovers","discoveryPirate" to "Moving the Space Pirate","initialDepot" to "Placing starting Depot","initialRover" to "Placing starting Rover")
 private val projects=listOf("Radiation Shield","Terrain Bridge","Crew Centre","Logistics Terminal","Command Centre","Navigation Beacon","Research Archive")
 internal fun countLabel(n:Int,singular:String,plural:String=singular+"s")="$n "+if(n==1||n==-1)singular else plural
 internal fun marauderCount(n:Int)=countLabel(n,"Marauder")
 private fun pretty(s:String)=s.replace("-"," ").replaceFirstChar{it.uppercase()}
 internal fun playerDetails(s:PublicSnapshot,id:Int):String{
     val v=s.view;val p=v.players[id];val i=p.inventory
+    if(v.discovery!=null)return discoveryPlayerDetails(s,id)
     val parts=mutableListOf(s.names[id],"${p.points} VP",countLabel(5-(i.habitat?:5)-(if((v.fleet?.lanes?.getOrNull(id)?.lairs?:0)>0)1 else 0),"Habitat"),countLabel((if(v.config.scenarioId=="dwindling-reserves"&&v.config.gameType=="dominion")8 else 4)-(i.base?:4),"Outpost"),countLabel(15-(i.road?:15),"Road"))
     p.vpCards?.let{parts.add(2,countLabel(it,"VP card"))}
     if(v.version==2||v.version==4||v.config.scenarioId in setOf("badlands-cargo","territorial-trade"))parts+=countLabel(15-(i.rover?:15),"Rover")
@@ -65,6 +66,31 @@ internal fun playerDetails(s:PublicSnapshot,id:Int):String{
     v.freight?.haulers?.getOrNull(id)?.let{parts+="Hauler level ${it.level} · "+countLabel(it.delivered,"delivery","deliveries")}
     if(v.route==id)parts+=if(v.version==1||v.version==3)"Longest Road" else "Longest route"
     if(v.army==id)parts+="Largest Army"
+    return parts.joinToString(" · ")
+}
+private fun discoveryPlayerDetails(s:PublicSnapshot,id:Int):String{
+    val v=s.view;val d=requireNotNull(v.discovery);val p=v.players[id]
+    val owned=v.buildings.values.filter{it.owner==id}
+    val rovers=d.rovers.values.filter{it.owner==id};val depots=d.depots.values.filter{it.owner==id}
+    val parts=mutableListOf(s.names[id],"${p.points} VP",countLabel(owned.count{it.kind=="habitat"},"Habitat"),countLabel(depots.size,"Depot"),countLabel(v.roads.values.count{it==id},"Road"),countLabel(rovers.size,"Rover"),countLabel(d.credits[id],"Credit"))
+    if(p.tracks!=null){
+        parts+=countLabel(owned.count{it.kind=="base"},"Outpost")
+        parts+=countLabel(v.units.values.count{it.owner==id},"Guardian")
+        p.tracks?.let{parts+=listOf("Research ${it.research}","Commerce ${it.commerce}","Security ${it.security}","${p.defender?:0} defence VP")}
+    }
+    p.vpCards?.takeIf{it>0}?.let{parts+=countLabel(it,"VP card")}
+    val cargo=rovers.flatMap{it.cargo}+depots.flatMap{it.cargo}
+    for(kind in listOf("colonist","crew","meteorite","prototype")){
+        val n=cargo.count{it.kind==kind}+if(kind=="crew")d.sites.values.sumOf{site->site.crews.count{it.owner==id}}else 0
+        if(n>0)parts+=countLabel(n,pretty(kind),if(kind=="crew")"Crew" else pretty(kind)+"s")
+    }
+    for((index,key) in listOf("liberation","recovery","innovation").filter{it in p.missionVP.orEmpty()}.withIndex())p.missionVP?.get(key)?.let{parts.add(2+index,"${pretty(key)} $it VP")}
+    d.benefits.getOrNull(id)?.let{b->
+        if(b.drive>0)parts+=countLabel(b.drive,"Drive Upgrade")
+        if(b.intelligence.isNotEmpty())parts+="Pirate Intelligence · "+b.intelligence.joinToString("/")
+        if(b.exchange>0)parts+=countLabel(b.exchange,"Exchange License")
+    }
+    v.survey?.takeIf{it.contaminatedHolder==id}?.let{parts+="Contaminated Sample · target ${it.winTargets[id]} VP"}
     return parts.joinToString(" · ")
 }
 internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
@@ -95,6 +121,18 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
         "encounterCleared"->"$actor cleared a Sentinel"
         "contamination"->"$actor received the Contaminated Sample"
         "credits"->"$actor · "+(if((n("change")?:0)>0)"+" else "")+countLabel(n("change")?:0,"Credit")
+        "discoveryReveal"->"$actor discovered "+when(str("resource")){"P"->"Solar plains";"M"->"Mineral deposits";"O"->"Atmospheric processing zones";"F"->"Agricultural zones";"W"->"Ice fields";"B","barren"->"Barren ground";"open"->"Open terrain";"pirate-outpost"->"Pirate Outpost";"meteorite-field"->"Meteorite Field";"research-station"->"Research Station";"mission-control"->"Mission Control";else->pretty(str("resource")).ifBlank{"terrain"}}
+        "discoveryCapture"->{
+            val participants=p["participants"]?.jsonArray?.mapNotNull{it.jsonPrimitive.intOrNull}.orEmpty()
+            val rolls=p["rolls"]?.jsonArray?.map{roll->val row=roll.jsonObject;"${name(row["actor"]?.jsonPrimitive?.intOrNull)} ${row["die"]?.jsonPrimitive?.intOrNull?:0} + ${row["crew"]?.jsonPrimitive?.intOrNull?:0} = ${row["total"]?.jsonPrimitive?.intOrNull?:0}"}.orEmpty()
+            if(participants.size==1&&rolls.isEmpty()&&n("hero")==participants.single())
+                "Pirate Outpost captured · ${name(participants.single())} is the automatic hero and earns the capture reward"
+            else "Pirate Outpost captured"+(if(participants.isNotEmpty())" · "+participants.joinToString(", "){name(it)} else "")+(n("hero")?.let{" · ${name(it)} is the hero and earns the capture reward"}?:"")+(if(rolls.isNotEmpty())" · "+rolls.joinToString(" · ") else "")
+        }
+        "discoverySearch"->"$actor searched for Meteorites · Roll ${str("die")}"+if(str("tile").isNotBlank()&&str("tile")!="null")" · Meteorite found" else ""
+        "discoveryChase"->"$actor chased the Space Pirate · Roll ${str("die")} · "+if(str("success")=="true")"Succeeded" else "Failed"
+        "discoveryDelivery"->"$actor delivered cargo · ${pretty(str("mission"))}"
+        "discoveryFound"->"$actor built a Habitat"
         "carrier"->"Carrier placed"
         "invasion"->"Marauders · "+countLabel(n("occupied")?:0,"occupied hex","occupied hexes")
         "capture"->"$actor captured "+marauderCount(n("change")?:0)
@@ -117,6 +155,7 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     var zoomIn by remember{mutableStateOf(true)}
     var costs by remember{mutableStateOf(true)}
     var mission by remember{mutableStateOf(true)}
+    var missionProgress by remember{mutableStateOf(true)}
     var development by remember{mutableStateOf(true)}
     var haulerGuide by remember{mutableStateOf(true)}
     val panFocus=remember{FocusRequester()}
@@ -188,9 +227,16 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
             if(snap!=null&&v!=null){
                 Spacer(Modifier.weight(1f))
                 Row(Modifier.weight(12f).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
-                    OutlineIcon("person",Modifier.size(ui(20)),Color(ownerColor(v,v.active)))
+                    val actor=v.discovery?.movement?.actor?:v.prosperityPhase?.actor?:v.active
+                    OutlineIcon("person",Modifier.size(ui(20)),Color(ownerColor(v,actor)))
                     Spacer(Modifier.width(ui(6)))
-                    TextLine(snap.names[v.prosperityPhase?.actor?:v.active]+"’s turn · "+(v.prosperityPhase?.let{pretty(it.kind)}?:phases[v.phase]?:"Game in progress"),15)
+                    val label=when{
+                        v.discovery!=null&&v.phase=="movement"->"Move Rovers"
+                        v.discovery!=null&&v.phase=="initialHabitat"&&v.config.scenarioId=="martian-renaissance"->"Placing starting Outpost"
+                        v.discovery!=null&&v.phase=="initialRoad"->"Placing starting Road"
+                        else->v.prosperityPhase?.let{pretty(it.kind)}?:phases[v.phase]?:"Game in progress"
+                    }
+                    TextLine(snap.names[actor]+"’s turn · "+label,15)
                 }
                 Spacer(Modifier.weight(1f))
             } else TextLine(w.message?:"Connecting…")
@@ -211,8 +257,10 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                 if(!canFitCamera(width,height,20*unit))return@BoxWithConstraints
                 val hasTracks=snap.view.players.any{it.tracks!=null}
                 val hasHauler=snap.view.freight!=null
+                val hasMissions=snap.view.discovery?.missions?.isNotEmpty()==true
                 val guideW=336.0;val gap=42.0
-                val scene=board.copy(left=board.left-guideW-gap-(if(hasTracks)guideW+gap else 0.0)-(if(hasHauler)guideW+gap else 0.0),right=board.right+guideW+gap,top=minOf(board.top,-430.0),bottom=maxOf(board.bottom,430.0))
+                val guideHalfHeight=if(snap.view.discovery!=null)650.0 else 430.0
+                val scene=board.copy(left=board.left-guideW-gap-(if(hasTracks)guideW+gap else 0.0)-(if(hasHauler)guideW+gap else 0.0),right=board.right+guideW+gap+(if(hasMissions)guideW+gap else 0.0),top=minOf(board.top,-guideHalfHeight),bottom=maxOf(board.bottom,guideHalfHeight))
                 val zoomOut=fitCamera(scene,width,height,maxScale=if(tv)0.75*unit else .4*unit,margin=20*unit)
                 val zoom=if(zoomIn)if(tv)1.1*unit else 1.0*unit else zoomOut.scale
                 val camera=Camera(center,zoom).pan(0.0,0.0,scene,width,height)
@@ -253,7 +301,10 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                     guidePosition(board.left-gap-guideW-(if(hasTracks)guideW+gap else 0.0)-(if(hasHauler)guideW+gap else 0.0)){if(costs)Guide("Building costs",{costs=false}){BuildingCosts(snap.view,sprites)}else ColonyButton("Building costs",{costs=true})}
                     if(hasTracks)guidePosition(board.left-gap-guideW){if(development)Guide("Development · "+snap.names[selectedPlayer?:snap.view.active],{development=false}){Development(snap.view,selectedPlayer?:snap.view.active,sprites)}else ColonyButton("Development",{development=true})}
                     if(hasHauler)guidePosition(board.left-gap-guideW-(if(hasTracks)guideW+gap else 0.0)){if(haulerGuide)Guide("Hauler · "+snap.names[selectedPlayer?:snap.view.active],{haulerGuide=false}){HaulerGuide(snap.view,selectedPlayer?:snap.view.active,sprites)}else ColonyButton("Hauler",{haulerGuide=true})}
-                    guidePosition(board.right+gap){if(mission)Guide("Mission",{mission=false}){Mission(snap.view)}else ColonyButton("Mission",{mission=true})}
+                    if(hasMissions)guidePosition(board.right+gap){
+                        if(missionProgress)Guide("Mission progress",{missionProgress=false}){DiscoveryMissionTracks(snap.view,sprites)}else ColonyButton("Mission progress",{missionProgress=true})
+                    }
+                    guidePosition(board.right+gap+(if(hasMissions)guideW+gap else 0.0)){if(mission)Guide("Mission",{mission=false}){Mission(snap.view)}else ColonyButton("Mission",{mission=true})}
                     Column(Modifier.align(Alignment.BottomStart).padding(start=ui(18),bottom=ui(16)),verticalArrangement=Arrangement.spacedBy(ui(7))){
                         IconButton("zoom-in","Zoom in",{zoomIn=true},enabled=!zoomIn)
                         IconButton("zoom-out","Zoom out",{zoomIn=false},enabled=zoomIn)
@@ -261,7 +312,7 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                     }
                     if(pan&&!finished)Box(Modifier.align(Alignment.BottomStart).padding(start=ui(72),bottom=ui(16)).background(Panel).padding(ui(8))){TextLine("Pan map · Back to exit",15)}
                     val roll=w.frame.lastDice?:snap.view.lastRoll
-                    if(roll!=null&&snap.view.phase!="finished")Row(Modifier.align(Alignment.BottomEnd).padding(ui(20)),horizontalArrangement=Arrangement.spacedBy(ui(6))){
+                    if(roll!=null&&snap.view.phase!="finished"&&!(snap.view.discovery!=null&&(snap.view.phase=="movement"||snap.view.discovery?.movement!=null)))Row(Modifier.align(Alignment.BottomEnd).padding(ui(20)),horizontalArrangement=Arrangement.spacedBy(ui(6))){
                         roll.dice.forEachIndexed{i,n->Die(n,snap.view.players.any{it.tracks!=null}&&i==1)}
                         roll.event?.let{ev->Box(Modifier.size(ui(44)).background(Color(0xff263f4f),RoundedCornerShape(ui(5))),contentAlignment=Alignment.Center){Sprite(sprites,if(ev in setOf("research","commerce","security"))"track:$ev" else "marauder.webp",38)}}
                     }
@@ -298,6 +349,7 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                         IconButton("leave-game","Leave game",{confirm=true},Modifier.focusRequester(menuFirstFocus))
                         IconButton("building-costs",if(costs)"Hide Building costs" else "Show Building costs",{costs=!costs;dismissMenu()})
                         IconButton("mission",if(mission)"Hide Mission" else "Show Mission",{mission=!mission;dismissMenu()})
+                        if(snap?.view?.discovery?.missions?.isNotEmpty()==true)IconButton("mission-progress",if(missionProgress)"Hide Mission progress" else "Show Mission progress",{missionProgress=!missionProgress;dismissMenu()})
                         if(snap?.view?.players?.any{it.tracks!=null}==true)
                             IconButton("development",if(development)"Hide Development" else "Show Development",{development=!development;dismissMenu()},
                                 graphic={Sprite(sprites,"track:research",26)})
@@ -388,12 +440,34 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
 @Composable private fun BuildingCosts(v:PublicView,s:Sprites){
     val advanced=v.players.any{it.tracks!=null}
     data class Cost(val name:String,val asset:String,val recipe:String)
-    val rows=mutableListOf(Cost("Road","road","PM"),Cost("Habitat · 1 VP","habitat.png","PMOF"),Cost("Outpost · 2 VP","base.webp","FFWWW"))
+    val rows=mutableListOf<Cost>()
+    var discoveryEconomy:String?=null
+    if(v.discovery!=null){
+        val context=LocalContext.current
+        val reference=remember{context.assets.open("colony/discovery/costs.json").bufferedReader().use{Json.parseToJsonElement(it.readText()).jsonObject}}
+        val prices=reference.getValue("build").jsonObject
+        val kinds=listOf("road","habitat","depot","rover","colonist","crew","base","boost").filter{
+            (it!="crew"||v.discovery?.pirate!=null)&&(it!="base"||advanced)
+        }
+        fun number(section:String,key:String)=reference.getValue(section).jsonObject.getValue(key).jsonPrimitive.int
+        for(kind in kinds){
+            val recipe=prices.getValue(kind).jsonObject.entries.joinToString(""){(key,n)->key.repeat(n.jsonPrimitive.int)}
+            val name=when(kind){
+                "habitat"->"Habitat · 1 VP";"depot"->"Depot · 2 VP";"base"->"Outpost · 2 VP"
+                "colonist"->"Colonist · Build Habitat";"boost"->"Extra movement · +${number("movement","oxygen")} points";else->pretty(kind)
+            }
+            val asset=when(kind){"road"->"road";"habitat"->"habitat.png";"base"->"base.webp";"rover","boost"->"rover.png";else->"discovery/$kind.png"}
+            rows+=Cost(name,asset,recipe)
+        }
+        discoveryEconomy="Supply exchange: ${countLabel(number("credits","rate"),"identical resource")} → 1 resource or Credit. ${countLabel(number("credits","buy"),"Credit")} → 1 resource · ${countLabel(number("credits","buyLimit"),"time")} per turn"+if(v.discovery?.missions?.containsKey("innovation")==true)" (Exchange License permits additional eligible sales for Credits)" else ""
+    }else{
+        rows+=listOf(Cost("Road","road","PM"),Cost("Habitat · 1 VP","habitat.png","PMOF"),Cost("Outpost · 2 VP","base.webp","FFWWW"))
+    }
     if(v.version==2||v.version==4||v.config.scenarioId in setOf("badlands-cargo","territorial-trade"))rows+=Cost("Rover","rover.png","PO")
     if(v.prosperityGeometry?.bridgeSites?.isNotEmpty()==true)rows+=Cost("Bridge","prosperity/bridge.png","PMM")
     // Standalone Occupation Guardians are deployed by development cards, not bought directly.
     if(advanced)rows+=listOf(Cost("Deploy / Promote Guardian","guardian-1-standby.webp","OW"),Cost("Ready Guardian","guardian-1-ready.webp","F"),Cost("Build Perimeter","base.webp","MM"))
-    else rows+=Cost("Development card","cache.png","OFW")
+    else if(v.discovery==null)rows+=Cost("Development card","cache.png","OFW")
     for(r in rows){
         Row(Modifier.fillMaxWidth().heightIn(min=ui(46)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(5))){
             if(r.asset=="road"||r.name=="Bridge")CostRouteIcon(r.name=="Bridge")
@@ -407,7 +481,8 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
             Row(horizontalArrangement=Arrangement.spacedBy(ui(2))){r.recipe.forEach{resourceArt[it.toString()]?.let{a->CardCost(s,a)}}}
         }
     }
-    if(!advanced)TextLine("An Outpost replaces a Habitat. Play one development card per turn, starting the turn after purchase. VP cards count automatically.",15)
+    discoveryEconomy?.let{TextLine(it,15)}
+    if(!advanced&&v.discovery==null)TextLine("An Outpost replaces a Habitat. Play one development card per turn, starting the turn after purchase. VP cards count automatically.",15)
 }
 @Composable private fun Development(v:PublicView,id:Int,s:Sprites){
     val tracks=v.players[id].tracks?:return
@@ -465,7 +540,7 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
 }
 @Composable private fun Mission(v:PublicView){
     val context=LocalContext.current
-    val ref=remember{context.assets.open("colony/mission-reference.json").bufferedReader().use{Json.parseToJsonElement(it.readText()).jsonObject}}
+    val ref=remember(v.version){context.assets.open(if(v.version==6)"colony/discovery/instructions.json" else "colony/mission-reference.json").bufferedReader().use{Json.parseToJsonElement(it.readText()).jsonObject}}
     val key=listOfNotNull(v.config.gameType,v.config.scenarioId,v.config.seats.toString(),v.config.mode).joinToString("-")
     val index=ref["index"]?.jsonObject?.get(key)?.jsonPrimitive?.intOrNull
     val mission=index?.let{ref["content"]?.jsonArray?.getOrNull(it)?.jsonObject}
@@ -473,12 +548,13 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     TextLine(mission?.get("title")?.jsonPrimitive?.content?:scenarioLabel(v.config),18,true)
     TextLine("Objective",19,true)
     TextLine(mission?.get("objective")?.jsonPrimitive?.content?:"Reach ${v.goal?:10} VP on your turn.",17,true)
-    TextLine("Habitat 1 VP · Outpost 2 VP",15)
+    TextLine(if(v.discovery!=null)if(v.players.any{it.tracks!=null})"Habitat 1 VP · Depot 2 VP · Outpost 2 VP" else "Habitat 1 VP · Depot 2 VP" else "Habitat 1 VP · Outpost 2 VP",15)
     mission?.get("rows")?.jsonArray?.forEach{row->val pair=row.jsonArray;TextLine(pair[0].jsonPrimitive.content,15,true,color=Accent);TextLine(pair[1].jsonPrimitive.content,14,color=Color(0xffd6dfe7))}
 }
 
 internal fun inspectPublic(s:PublicSnapshot,w:WorldGeometry,p:Point):String?{
     val v=s.view
+    if(v.discovery!=null)inspectDiscovery(s,w,p)?.let{return it}
     v.prosperityGeometry?.let{pg->
         for(site in pg.surveySites)if(w.surveyPoint(site).distance(p)<45)return "Survey Site · ${site.number} produces Samples"
         for((id,f) in pg.facilitySites)if(w.vertex(f.center).distance(p)<35)return (if(f.type=="assembly")"Assembly Plant" else pretty(f.type))+" · Hauler cargo pickup or delivery"

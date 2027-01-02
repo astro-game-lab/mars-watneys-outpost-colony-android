@@ -1,3 +1,9 @@
+## 1.2.0 RC1 — Discovery spectator candidate
+
+- Add native read-only support for Colony 1.7.0's seven Discovery scenarios, 3–6 players: mobile Rover chits, collision-aware cargo, Depots, revealed mission facilities, research benefits, Mission Control markers, owner-coloured Space Pirate, mission progress lanes and public mission VP breakdown.
+- Preserve the existing 146 legacy configurations, fixed camera/overlay behavior, QR authorization, private invitation, remote navigation and touch/pan/zoom controls. No player hand, hidden fog, or player action controls.
+- Match the approved source artwork byte-for-byte; qualification requires exact upstream public fixtures and independent Android TV, tablet, and phone checks. Increment versionCode to 14, keep package and signing identity.
+
 ## 1.1.0 — Prosperity
 
 - Owner accepted RC7 on January 1, 2027. The stable version includes all RC1–RC7 changes below and retains the same package ID and signing identity for in-place upgrades.

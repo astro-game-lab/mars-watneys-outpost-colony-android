@@ -10,8 +10,8 @@ android {
         applicationId = "com.astrogamelab.colony.android"
         minSdk = 28
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.1.0"
+        versionCode = 14
+        versionName = "1.2.0-rc.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }

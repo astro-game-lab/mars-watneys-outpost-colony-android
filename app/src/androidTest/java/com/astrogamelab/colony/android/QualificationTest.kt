@@ -34,16 +34,28 @@ class QualificationTest {
     @get:Rule val compose=createAndroidComposeRule<FixtureActivity>()
     private val instrumentation=InstrumentationRegistry.getInstrumentation()
     private val tv=instrumentation.targetContext.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-    private fun renderedMapPixels(viewport:SemanticsNodeInteraction):IntArray{
+    private val fixtureManifest by lazy{instrumentation.context.assets.open("manifest.json").bufferedReader().use{Json.parseToJsonElement(it.readText()).jsonObject.getValue("fixtures").jsonArray}}
+    private val shardCount get()=(fixtureManifest.size+17)/18
+    private fun fixtureShard(i:Int):JsonArray{
+        val source=runCatching{instrumentation.context.assets.open("public-fixtures-$i.json")}.getOrElse{GZIPInputStream(instrumentation.context.assets.open("public-fixtures-$i.json.gz"))}
+        return source.bufferedReader().use{Json.parseToJsonElement(it.readText()).jsonArray}
+    }
+    private fun fixture(id:String):JsonObject{
+        for(i in 1..shardCount)for(case in fixtureShard(i))if(case.jsonObject.getValue("id").jsonPrimitive.content==id)return case.jsonObject
+        error("Missing public fixture $id")
+    }
+    private fun captureImage(viewport:SemanticsNodeInteraction):androidx.compose.ui.graphics.ImageBitmap{
         // Compose's PixelCopy/window force-redraw can transiently time out on a freshly
         // attached emulator surface. Retry ONLY that capture failure once, never an
         // assertion, geometry mismatch or pixel comparison.
-        val image=try{viewport.captureToImage()}catch(e:ComposeTimeoutException){
+        return try{viewport.captureToImage()}catch(e:ComposeTimeoutException){
             if(e.stackTrace.none{it.className=="androidx.compose.ui.test.android.WindowCapture_androidKt"&&it.methodName=="forceRedraw"})throw e
             compose.waitForIdle()
             viewport.captureToImage()
         }
-        val bmp=image.asAndroidBitmap()
+    }
+    private fun renderedMapPixels(viewport:SemanticsNodeInteraction):IntArray{
+        val bmp=captureImage(viewport).asAndroidBitmap()
         val x=bmp.width/4;val y=bmp.height/3;val width=bmp.width/2;val height=bmp.height/3
         return IntArray(width*height).also{bmp.getPixels(it,0,width,x,y,width,height)}
     }
@@ -52,7 +64,7 @@ class QualificationTest {
             ?:instrumentation.targetContext.externalMediaDirs.firstOrNull()
             ?:requireNotNull(instrumentation.targetContext.getExternalFilesDir("qa"))
         dir.mkdirs()
-        val img=compose.onRoot().captureToImage().asAndroidBitmap()
+        val img=captureImage(compose.onRoot()).asAndroidBitmap()
         File(dir,"$name.png").outputStream().use{img.compress(Bitmap.CompressFormat.PNG,100,it)}
     }
     @Test fun nativeAuthorizationAndHome(){
@@ -353,7 +365,7 @@ class QualificationTest {
         val sprites=Sprites(instrumentation.targetContext)
         val covered=mutableSetOf<Pair<String,Int>>()
         var hubCount=0
-        for(i in 1..9){
+        for(i in 1..shardCount){
             val source=runCatching{instrumentation.context.assets.open("public-fixtures-$i.json")}.getOrElse{GZIPInputStream(instrumentation.context.assets.open("public-fixtures-$i.json.gz"))}
             val cases=source.bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}
             for(case in cases){
@@ -438,7 +450,7 @@ class QualificationTest {
         var state by mutableStateOf<Screen>(Screen.Loading)
         compose.setContent{ColonyApp(state,tv,{},{},{},{})}
         var count=0
-        for(i in 1..9){
+        for(i in 1..shardCount){
             // AAPT transparently expands .gz input assets and strips the extension.
             val source=runCatching{instrumentation.context.assets.open("public-fixtures-$i.json")}.getOrElse{GZIPInputStream(instrumentation.context.assets.open("public-fixtures-$i.json.gz"))}
             val cases=source.bufferedReader().use{json.parseToJsonElement(it.readText()).jsonArray}
@@ -463,7 +475,8 @@ class QualificationTest {
                 compose.runOnIdle{state=Screen.Watching(id,"Nova123",FrameState(id,3,snap,lastDice=snap.view.lastRoll))}
                 compose.waitForIdle()
                 compose.onNodeWithTag("zoom-out").assertIsDisplayed()
-                val representative=id in setOf("base-4-fixed","ascendancy-4-fixed")||id.startsWith("dominion-deep-frontier-4-")||id=="frontier-sentinel-outbreak-4-fixed"
+                val discoveryRepresentative=snap.view.version==6&&snap.view.config.seats in setOf(4,6)
+                val representative=id in setOf("base-4-fixed","ascendancy-4-fixed")||id.startsWith("dominion-deep-frontier-4-")||id=="frontier-sentinel-outbreak-4-fixed"||discoveryRepresentative
                 if(representative)capture("$id-zoom-in")
                 if(id=="ascendancy-4-fixed"){
                     compose.onNodeWithTag("menu").performClick()
@@ -479,11 +492,65 @@ class QualificationTest {
                 compose.waitForIdle()
                 compose.onNodeWithTag("zoom-in").assertIsDisplayed()
                 if(representative)capture("$id-zoom-out")
+                if(discoveryRepresentative){
+                    val d=requireNotNull(snap.view.discovery)
+                    for((key,track) in d.missions){
+                        compose.onNodeWithTag("mission-track-$key").assertExists()
+                        track.positions.forEachIndexed{n,progress->
+                            compose.onNodeWithTag("mission-lane-$key-$n").assertExists()
+                            compose.onNodeWithTag("mission-lane-$key-$n").assertContentDescriptionEquals("$progress of ${track.steps} completed")
+                        }
+                    }
+                }
                 compose.onNodeWithTag("zoom-in").performClick()
                 count++
             }
         }
-        assertEquals(146,count)
+        assertEquals(fixtureManifest.size,count)
+        assertTrue(count>=174)
+    }
+
+    @Test fun discoveryPublicPanelsCameraAndEndGame(){
+        val f=fixture("discovery-grand-discovery-6-variable")
+        val snapshot=Json{ignoreUnknownKeys=true}.decodeFromJsonElement<PublicSnapshot>(f.getValue("expected"))
+        assertEquals(6,snapshot.view.version)
+        assertTrue(snapshot.view.actions.isEmpty())
+        assertEquals(setOf("liberation","recovery","innovation"),snapshot.view.discovery!!.missions.keys)
+        val id="discovery-grand-discovery-6-variable"
+        var state by mutableStateOf<Screen>(Screen.Watching(id,"Nova123",FrameState(id,3,snapshot,lastDice=snapshot.view.lastRoll)))
+        var left=false
+        compose.setContent{ColonyApp(state,tv,{},{},{left=true},{})}
+        compose.onNodeWithTag("zoom-out").performClick()
+        compose.waitForIdle()
+        val viewport=compose.onNodeWithTag("map-viewport")
+        val before=viewport.fetchSemanticsNode().boundsInRoot
+        val pixels=renderedMapPixels(viewport)
+        compose.onNodeWithTag("menu").performClick()
+        compose.onNodeWithContentDescription("Hide Mission progress").assertIsDisplayed()
+        assertEquals(before,viewport.fetchSemanticsNode().boundsInRoot)
+        assertArrayEquals("Discovery menu changed map",pixels,renderedMapPixels(viewport))
+        compose.onNodeWithTag("menu").performClick()
+        compose.onNodeWithTag("player-0").performClick()
+        val detail=playerDetails(snapshot,0)
+        assertTrue(detail.contains("Liberation")&&detail.contains("Recovery")&&detail.contains("Innovation"))
+        compose.onNodeWithTag("player-panel").assertIsDisplayed()
+        assertEquals(before,viewport.fetchSemanticsNode().boundsInRoot)
+        assertArrayEquals("Discovery player panel changed map",pixels,renderedMapPixels(viewport))
+        capture("discovery-grand-discovery-6-player-information")
+        compose.onNodeWithContentDescription("Close player information").performClick()
+        compose.onNodeWithTag("zoom-in").performClick()
+        if(tv){
+            compose.onNodeWithTag("pan").performClick()
+            UiDevice.getInstance(instrumentation).pressDPadRight()
+        }
+        val winner=snapshot.copy(view=snapshot.view.copy(phase="finished",winner=0,winners=listOf(0)),closed="finished")
+        compose.runOnIdle{state=Screen.Watching(id,"Nova123",FrameState(id,4,winner,ended="finished"))}
+        compose.onNodeWithTag("finished-dialog").assertIsDisplayed()
+        if(tv){
+            compose.onNodeWithTag("finished-leave").assertIsFocused()
+            UiDevice.getInstance(instrumentation).pressDPadCenter()
+        }else compose.onNodeWithTag("finished-leave").performClick()
+        compose.waitUntil(5000){left}
     }
 
 }

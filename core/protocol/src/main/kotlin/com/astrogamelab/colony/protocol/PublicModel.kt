@@ -22,9 +22,9 @@ import kotlinx.serialization.json.JsonObject
 @Serializable data class PublicTile(val id: String, val resource: String, val number: Int? = null)
 @Serializable data class Station(val edge: String, val resource: String)
 @Serializable data class Building(val owner: Int? = null, val kind: String, val color: Int? = null, val baseTrack: String? = null, val perimeter: Boolean? = null)
-@Serializable data class Inventory(val road: Int? = null, val habitat: Int? = null, val base: Int? = null, val rover: Int? = null, val perimeter: Int? = null, val ranks: List<Int>? = null, val bridge: Int? = null)
+@Serializable data class Inventory(val road: Int? = null, val habitat: Int? = null, val base: Int? = null, val rover: Int? = null, val perimeter: Int? = null, val ranks: List<Int>? = null, val bridge: Int? = null, val depot:Int?=null, val crew:Int?=null, val colonist:Int?=null)
 @Serializable data class Tracks(val research: Int=0, val commerce: Int=0, val security: Int=0)
-@Serializable data class PublicPlayer(val id: Int, val points: Int, val inventory: Inventory, val played: List<String> = emptyList(), val defender: Int? = null, val tracks: Tracks? = null, val vpCards: Int? = null)
+@Serializable data class PublicPlayer(val id: Int, val points: Int, val inventory: Inventory, val played: List<String> = emptyList(), val defender: Int? = null, val tracks: Tracks? = null, val vpCards: Int? = null, val missionVP: Map<String,Int>? = null)
 @Serializable data class RaidRoll(val attack: Int? = null, val defense: Int? = null, val defended: Boolean? = null, val force: List<Int> = emptyList())
 @Serializable data class Roll(val revision: Long? = null, val actor: Int? = null, val opening: Boolean = false, val event: String? = null, val blockedTile: String? = null, val dice: List<Int> = emptyList(), val raid: RaidRoll? = null)
 @Serializable data class Award(val revision: Long? = null, val award: String? = null, val previous: Int? = null, val holder: Int? = null)
@@ -57,7 +57,7 @@ import kotlinx.serialization.json.JsonObject
     val guardianPosts:List<String> = emptyList(),val occupationSites:List<String> = emptyList(),
     val blockedVertices:List<String> = emptyList(),val facilitySites:Map<String,FreightFacility> = emptyMap()
 )
-@Serializable data class ProsperityPhase(val id:String,val kind:String,val actor:Int,val turn:Int)
+@Serializable data class ProsperityPhase(val id:String?=null,val kind:String,val actor:Int,val turn:Int?=null)
 @Serializable data class Survey(val contaminatedHolder:Int? = null,val winTargets:List<Int>)
 @Serializable data class CreditStatus(val balances:List<Int>,val wealth:List<String?>)
 @Serializable data class CarrierPiece(val edge:String,val from:String,val to:String)
@@ -86,7 +86,8 @@ import kotlinx.serialization.json.JsonObject
     val prosperityGeometry: ProsperityGeometry? = null, val prosperityPhase: ProsperityPhase? = null,
     val survey: Survey? = null, val creditStatus: CreditStatus? = null,
     val bridges: Map<String,Int> = emptyMap(), val carriers: Carriers? = null,
-    val invasion: Invasion? = null, val freight: Freight? = null
+    val invasion: Invasion? = null, val freight: Freight? = null,
+    val discoveryGeometry: DiscoveryGeometry? = null, val discovery: Discovery? = null
 )
 @Serializable data class PublicSnapshot(val view: PublicView, val names: List<String>, val bots: List<Int>, val closed: String? = null)
 @Serializable data class WatchGame(val id: String, val host: String, val config: GameConfig, val bots: List<JsonElement> = emptyList(), val `private`: Boolean = false, val players: List<LobbyPlayer> = emptyList(), val live: Boolean = false, val inviteStatus: String? = null, val inviter: String? = null)

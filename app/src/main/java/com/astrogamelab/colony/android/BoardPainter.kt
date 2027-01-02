@@ -7,12 +7,14 @@ import com.astrogamelab.colony.render.*
 import com.astrogamelab.colony.render.Point
 import com.astrogamelab.colony.render.Camera
 import kotlin.math.*
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.vector.PathParser
 
 internal val playerColors=listOf(0xff3385ed,0xffff961e,0xffee3947,0xffffffff,0xff54db80,0xffc197ff).map{it.toInt()}
 internal fun ownerColor(v:PublicView,id:Int)=playerColors[(v.config.assignment?.colors?.getOrNull(id)?:id).coerceIn(0,5)]
 private fun c(hex:String)=Color.parseColor(hex)
 internal val resourceArt=mapOf("P" to "power.png","M" to "materials.png","O" to "oxygen.png","F" to "food.png","W" to "water.png","D" to "ac-data.png","C" to "ac-credentials.png")
-private val terrain=mapOf("P" to "#bc722d","M" to "#a14c39","O" to "#7091ab","F" to "#58704c","W" to "#287982","B" to "#292929","barren" to "#292929","unknown" to "#ffffff","hub" to "#cd963e")
+private val terrain=mapOf("P" to "#bc722d","M" to "#a14c39","O" to "#7091ab","F" to "#58704c","W" to "#287982","B" to "#292929","barren" to "#292929","unknown" to "#ffffff","hub" to "#cd963e","mint" to "#b18a49","pirate-outpost" to "#6c4b40","research-station" to "#758b81")
 internal class Sprites(private val context:Context){
     private val cache=mutableMapOf<String,Bitmap?>()
     fun get(name:String):Bitmap?=cache.getOrPut(name){
@@ -29,6 +31,7 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
     val world=WorldGeometry(v)
     val raidPoints=raid?.stops?.map{world.coord(it.x.toDouble(),it.y.toDouble())}.orEmpty()
     val stations=world.stations(raid?.pads.orEmpty())
+    val discoveryPieces=world.discoveryPieces()
     val bounds=world.bounds(raidPoints,stations)
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply{typeface=Typeface.create("sans-serif",Typeface.NORMAL)}
     private val grey=ColorMatrixColorFilter(ColorMatrix().apply{setSaturation(0f)})
@@ -59,6 +62,60 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
         val x=p.x.toFloat();val y=p.y.toFloat();val r=(size/2).toFloat()
         drawBitmap(b,null,RectF(x-r,y-r,x+r,y+r),paint);paint.colorFilter=null
     }
+    // New approved originals are non-square. Match SVG preserveAspectRatio
+    // rather than stretching them into the legacy square sprite footprint.
+    private fun Canvas.discoverySprite(kind:String,p:Point,size:Double){
+        val asset=when(kind){"rover"->"rover.png";"pirate"->"travel.png";"habitat"->"habitat.png";else->"discovery/$kind.png"}
+        val b=sprites.get(asset)?:return
+        val scale=size/max(b.width,b.height)
+        val rx=(b.width*scale/2).toFloat();val ry=(b.height*scale/2).toFloat()
+        paint.reset();paint.isAntiAlias=true;paint.isFilterBitmap=true
+        drawBitmap(b,null,RectF(p.x.toFloat()-rx,p.y.toFloat()-ry,p.x.toFloat()+rx,p.y.toFloat()+ry),paint)
+    }
+    private fun Canvas.discoveryChit(kind:String,p:Point,r:Double,color:Int=c("#d8c7b4"),stroke:Float=1.5f,art:Double=r*1.85){
+        disc(p,r,c("#152331"),color,stroke);discoverySprite(kind,p,art)
+    }
+    private fun Canvas.discoveryNumber(number:Int,p:Point){
+        val dots=6-abs(7-number);val ink=if(dots==5)c("#a82216")else c("#201a18")
+        disc(p,24.0,c("#fff1d0"),c("#362423"),2f);text(number.toString(),p+Point(0.0,3.0),24f,ink)
+        repeat(dots){j->disc(p+Point((j-(dots-1)/2.0)*7,11.0),2.4,ink)}
+    }
+    private fun Canvas.benefitBadge(key:String,p:Point){
+        disc(p,14.4,c("#172835"),c("#bfb9af"),1.4f)
+        save();translate((p.x-10.8).toFloat(),(p.y-10.8).toFloat());scale(.9f,.9f)
+        paint.reset();paint.isAntiAlias=true;paint.color=c("#fff3df");paint.style=Paint.Style.STROKE
+        paint.strokeWidth=1.8f;paint.strokeCap=Paint.Cap.ROUND;paint.strokeJoin=Paint.Join.ROUND
+        val pathData=when(key){
+            "drive"->"M5 17a8 8 0 1 1 14 0M12 12l4-5M4 19h16"
+            "intelligence"->"M12 2a10 10 0 1 0 10 10M12 6a6 6 0 1 0 6 6M12 12l7-7M12 12h.01M20 8h.01M8 15h.01"
+            "exchange"->"M4 3h16v18H4zM7 7h10M7 11h7M7 16l3 2 4-4"
+            else->""
+        }
+        val path=PathParser().parsePathString(pathData).toPath().asAndroidPath()
+        drawPath(path,paint);restore()
+    }
+    private fun Canvas.discoveryFacility(tile:PublicTile,p:Point,site:DiscoverySite){
+        discoverySprite(site.kind,p,108.0)
+        when(site.kind){
+            "mint"->(site.number?:tile.number)?.let{discoveryNumber(it,p)}
+            "meteorite-field"->{
+                site.index?.let{val at=p+Point(0.0,-34.0);disc(at,13.0,c("#fff1d0"),c("#362423"),1.6f);text(it.toString(),at+Point(0.0,5.0),16f,c("#201a18"))}
+                if(site.meteorite!=null)discoveryChit("meteorite",p+Point(33.0,31.0),14.25,stroke=2f,art=26.0)
+            }
+            "research-station"->site.benefit?.let{benefitBadge(it,p+Point(54.0,-30.6))}
+            "mission-control"->v.discoveryGeometry?.missionControl?.vertices.orEmpty().forEach{key->
+                val points=missionDeliveryChevron(p,world.vertex(key))
+                if(points.size==3){
+                    paint.reset();paint.isAntiAlias=true;paint.color=0x8cfff1d0.toInt();paint.strokeWidth=1.8f;paint.style=Paint.Style.STROKE
+                    paint.strokeCap=Paint.Cap.ROUND;paint.strokeJoin=Paint.Join.ROUND
+                    drawPath(Path().apply{moveTo(points[0].x.toFloat(),points[0].y.toFloat());lineTo(points[1].x.toFloat(),points[1].y.toFloat());lineTo(points[2].x.toFloat(),points[2].y.toFloat())},paint)
+                }
+            }
+        }
+        if(site.kind in setOf("pirate-outpost","mint","research-station"))world.discoverySiteCrewPositions(tile.id,site).forEach{(crew,at)->
+            discoveryChit("crew",at,12.0,ownerColor(v,crew.owner),2f,21.0)
+        }
+    }
     private fun Canvas.sentinel(p:Point,r:Double,count:Int?){
         disc(p,r,c("#101a22"),c("#b7bec2"));sprite("sentinel.png",p,r*1.9)
         if(count!=null){val at=p+Point(r*.72,r*.72);disc(at,11.0,c("#0e1a24"),c("#ffc78c"),1.5f);text(count.toString(),at+Point(0.0,5.0),15f)}
@@ -70,7 +127,7 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
             // Terrain and triangle art sit below pathways and chits.
             for(t in world.graph.tiles){
                 val tile=v.tiles.first{it.id==t.id}
-                val col=terrain[tile.resource]?.let{c(it) and 0x00ffffff or 0x80000000.toInt()}
+                val col=terrain[if(v.discovery!=null)world.discoverySite(t.id)?.kind?:tile.resource else tile.resource]?.let{c(it) and 0x00ffffff or 0x80000000.toInt()}
                 poly(world.tileCorners(t),col)
             }
             val pg=v.prosperityGeometry
@@ -79,7 +136,7 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                 points.zipWithNext().forEach{(a,b)->line(a,b,0x94684637.toInt(),11f)}
                 points.zipWithNext().forEach{(a,b)->line(a,b,0xb3b58b6e.toInt(),5f)}
             }
-            pg?.surveySites?.forEach{site->val at=world.surveyPoint(site)
+            (pg?.surveySites?:v.discoveryGeometry?.surveySites)?.forEach{site->val at=world.surveyPoint(site)
                 poly(world.surveyCorners(site),0x8c52605b.toInt(),c("#4c4c4c"),2f)
                 sprite("prosperity/survey-site.png",at,108.0);disc(at,24.0,c("#fff1d0"),c("#362423"),2f)
                 val dots=6-abs(7-site.number);val ink=if(dots==5)c("#a82216")else Color.BLACK
@@ -103,10 +160,13 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
             }
             // Public resources and number discs, no hidden fog/art.
             for(t in v.tiles){
-                val p=world.tile(t.id);val infected=v.outbreak?.occupied?.get(t.id)?:0
+                val p=world.tile(t.id)
+                val discoverySite=if(v.discovery!=null)world.discoverySite(t.id)else null
+                if(discoverySite!=null){discoveryFacility(t,p,discoverySite);continue}
+                val infected=v.outbreak?.occupied?.get(t.id)?:0
                 val invaded=v.invasion?.occupation?.get(t.id)?:0
                 val dry=v.pipeline?.let{!it.complete&&t.id in it.dry}?:false
-                val blocked=v.pirate==t.id||v.travel==t.id
+                val blocked=v.discovery==null&&(v.pirate==t.id||v.travel==t.id)
                 val art=if(t.resource=="hub")"hub.png" else resourceArt[t.resource]
                 if(t.number!=null || v.productionNumbers!=null&&art!=null)sprite(art,p,108.0,if(infected>0||invaded>=3||dry||t.number==null)122 else 255)
                 if(blocked)pirate(p,v.fleet==null&&v.travel==t.id)
@@ -121,7 +181,7 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                 val facility=pg?.facilitySites?.get(t.id)?.type ?: when {
                     pg?.logisticsHubs?.contains(t.id)==true -> "logistics"
                     pg?.guardianPosts?.contains(t.id)==true -> "guardian-post"
-                    pg?.surveyBasins?.any{it.id==t.id}==true -> "survey-basin"
+                    (pg?.surveyBasins?:v.discoveryGeometry?.surveyBasins)?.any{it.id==t.id}==true -> "survey-basin"
                     else -> null
                 }
                 if(facility!=null){
@@ -138,7 +198,7 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                         }
                         drawPath(chevron,paint)
                     }
-                    if(facility=="survey-basin")pg?.surveyBasins?.find{it.id==t.id}?.numbers?.let{numbers->
+                    if(facility=="survey-basin")(pg?.surveyBasins?:v.discoveryGeometry?.surveyBasins)?.find{it.id==t.id}?.numbers?.let{numbers->
                         numbers.forEachIndexed{i,n->val at=p+Point((i-(numbers.size-1)/2.0)*27,-40.0);disc(at,12.0,c("#fff1d0"),c("#362423"),1.5f);text(n.toString(),at+Point(0.0,5.0),15f,c("#221e1b"))}
                     }
                 }
@@ -193,7 +253,10 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                 val p=world.vertex(vertex);val building=v.buildings[vertex];val unit=v.units[vertex]
                 val color=building?.let{it.owner?.let{id->ownerColor(v,id)}?:playerColors[(it.color?:0).coerceIn(0,5)]}
                 if(v.outbreak?.blockedBuildings?.contains(vertex)==true)saveLayerAlpha((p.x-55).toFloat(),(p.y-55).toFloat(),(p.x+55).toFloat(),(p.y+55).toFloat(),115)
-                if(building!=null&&color!=null){
+                if(v.discovery?.depots?.containsKey(vertex)==true){
+                    val depot=requireNotNull(v.discovery).depots.getValue(vertex)
+                    discoveryChit("depot",p,EXPEDITION_DEPOT_RADIUS,ownerColor(v,depot.owner),4f,45.12)
+                }else if(building!=null&&color!=null){
                     val r=if(building.baseTrack!=null)26.0 else if(building.kind=="base")24.0 else 21.0
                     disc(p,r,dark,color,4f)
                     val asset=building.baseTrack?.let{"ac-base-$it.webp"}?:if(building.kind=="base")"base.webp" else "habitat.png"
@@ -243,7 +306,21 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
                 val at=world.vertex(position)+shift
                 disc(at,14.25,c("#182632"),ownerColor(v,h.owner),3f);sprite("prosperity/hauler.png",at,27.0)
             }}}
-            v.geometry.frame.forEach{(key,xy)->if(xy.size==2&&(if(key=="travel")v.travel else v.pirate)=="frame")pirate(world.coord(xy[0],xy[1]*3),key=="travel")}
+            if(v.discovery!=null){
+                world.discoveryPiratePosition()?.let{at->discoveryChit("pirate",at,EXPEDITION_PIRATE_RADIUS,v.discovery?.pirate?.owner?.let{ownerColor(v,it)}?:c("#d8c7b4"),3.5f,42.0)}
+                for(r in discoveryPieces.rovers){
+                    val at=r.at;val color=ownerColor(v,r.rover.owner)
+                    if(r.rover.inTransit==true)saveLayerAlpha((at.x-20).toFloat(),(at.y-20).toFloat(),(at.x+20).toFloat(),(at.y+20).toFloat(),184)
+                    discoveryChit("rover",at,EXPEDITION_ROVER_RADIUS,color,3f,27.0)
+                    if(r.rover.inTransit==true){
+                        paint.reset();paint.isAntiAlias=true;paint.style=Paint.Style.STROKE;paint.color=color;paint.strokeWidth=2f
+                        paint.pathEffect=DashPathEffect(floatArrayOf(3f,3f),0f);drawCircle(at.x.toFloat(),at.y.toFloat(),18.25f,paint);paint.pathEffect=null
+                        restore()
+                    }
+                }
+                for(cargo in discoveryPieces.rovers.flatMap{it.cargo}+discoveryPieces.depots.flatMap{it.cargo})discoveryChit(cargo.kind,cargo.at,cargo.radius)
+            }
+            if(v.discovery==null)v.geometry.frame.forEach{(key,xy)->if(xy.size==2&&(if(key=="travel")v.travel else v.pirate)=="frame")pirate(world.coord(xy[0],xy[1]*3),key=="travel")}
             v.raid?.let{r->raidPoints.getOrNull(r.position)?.let{p->disc(p,25.0,c("#152432"),c("#bcc0c5"),3f);sprite("marauder.webp",p,48.0)}}
             restore()
         }
