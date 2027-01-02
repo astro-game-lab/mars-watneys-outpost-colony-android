@@ -96,7 +96,7 @@ class WorldGeometry(val view:PublicView) {
         view.prosperityGeometry?.surveySites?.forEach{result=result.include(surveyPoint(it),78.0,90.0)}
         view.discoveryGeometry?.surveySites?.forEach{result=result.include(surveyPoint(it),78.0,90.0)}
         if(view.discovery!=null){
-            val pieces=discoveryPieces()
+            val pieces=discoveryPieces(stops)
             pieces.rovers.forEach{r->result=result.include(r.at,EXPEDITION_ROVER_RADIUS+4);r.cargo.forEach{result=result.include(it.at,it.radius)}}
             pieces.depots.forEach{d->d.cargo.forEach{result=result.include(it.at,it.radius)}}
             discoveryPiratePosition()?.let{result=result.include(it,EXPEDITION_PIRATE_RADIUS)}

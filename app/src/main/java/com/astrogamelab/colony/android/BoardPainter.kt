@@ -31,8 +31,8 @@ internal class BoardPainter(private val sprites:Sprites,private val snapshot:Pub
     val world=WorldGeometry(v)
     val raidPoints=raid?.stops?.map{world.coord(it.x.toDouble(),it.y.toDouble())}.orEmpty()
     val stations=world.stations(raid?.pads.orEmpty())
-    val discoveryPieces=world.discoveryPieces()
-    val bounds=world.bounds(raidPoints,stations)
+    val discoveryPieces=world.discoveryPieces(raidPoints)
+    val bounds by lazy{world.bounds(raidPoints,stations)}
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply{typeface=Typeface.create("sans-serif",Typeface.NORMAL)}
     private val grey=ColorMatrixColorFilter(ColorMatrix().apply{setSaturation(0f)})
     private val dark=c("#162330")

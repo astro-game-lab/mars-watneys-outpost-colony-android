@@ -60,4 +60,24 @@ class DiscoveryGeometryTest {
         assertTrue(chevron.all{it.distance(Point(0.0,0.0))<90})
     }
 
+    @Test fun rightAndLeftOuterCargoAndTransitStayOutsideFixedGuideGutter(){
+        val envelope=HorizontalGuideEnvelope(-42.0,242.0)
+        val cargo=listOf(DiscoveryCargo("crew","x"),DiscoveryCargo("prototype","y"))
+        for(x in listOf(0.0,200.0)){
+            val at=Point(x,0.0)
+            val layout=layoutDiscoveryCargo(at,EXPEDITION_DEPOT_RADIUS,cargo,emptyList(),envelope)
+            assertEquals(2,layout.size)
+            assertTrue(layout.all{envelope.overflow(it.at,it.radius+.75)==0.0})
+            val a=Point(x,-45.0);val b=Point(x,45.0)
+            val p=expeditionTransitPosition(if(x==0.0)a else b,if(x==0.0)b else a,envelope)
+            assertEquals(32.0,p.distance(at),1e-9)
+            assertTrue(envelope.overflow(p,EXPEDITION_ROVER_RADIUS+5.0)==0.0)
+            assertTrue(if(x==0.0)p.x>x else p.x<x)
+        }
+        val at=Point(200.0,0.0)
+        val unconstrained=layoutDiscoveryCargo(at,EXPEDITION_DEPOT_RADIUS,cargo,emptyList())
+        assertTrue(unconstrained.any{envelope.overflow(it.at,it.radius+.75)>0})
+        assertEquals(layoutDiscoveryCargo(Point(100.0,0.0),EXPEDITION_DEPOT_RADIUS,cargo,emptyList()),layoutDiscoveryCargo(Point(100.0,0.0),EXPEDITION_DEPOT_RADIUS,cargo,emptyList(),envelope))
+    }
+
 }

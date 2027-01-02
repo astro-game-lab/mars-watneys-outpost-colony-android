@@ -28,9 +28,18 @@ fun expeditionRoverPositions(a:Point,b:Point,count:Int):List<Point>{
     val u=(b-a)*(1.0/distance)
     return listOf(center-u*16.0,center+u*16.0)
 }
-fun expeditionTransitPosition(a:Point,b:Point):Point {
+data class HorizontalGuideEnvelope(val left:Double,val right:Double){
+    fun overflow(at:Point,radius:Double)=max(0.0,left-(at.x-radius))+max(0.0,at.x+radius-right)
+}
+fun expeditionTransitPosition(a:Point,b:Point,envelope:HorizontalGuideEnvelope?=null):Point {
     val delta=b-a;val distance=a.distance(b);require(distance>0)
-    return (a+b)*.5+Point(-delta.y,delta.x)*(32.0/distance)
+    val center=(a+b)*.5
+    val offset=Point(-delta.y,delta.x)*(32.0/distance)
+    val normal=center+offset
+    // Include the radius+4 dashed transit ring and its 2-unit stroke.
+    val outer=EXPEDITION_ROVER_RADIUS+5.0
+    val opposite=center-offset
+    return if(envelope!=null&&envelope.overflow(opposite,outer)<envelope.overflow(normal,outer)-1e-9)opposite else normal
 }
 data class CargoObstacle(val at:Point,val radius:Double,val vertex:String?=null,val rover:String?=null)
 data class VisibleCargo(val at:Point,val radius:Double,val kind:String,val id:String,val quantity:Int)
@@ -41,7 +50,7 @@ private val corners=listOf(Point(1.0,-1.0),Point(-1.0,-1.0),Point(1.0,1.0),Point
 
 /** Exact collision scoring/candidate order from discovery-render.js. Chits
  * of the same type stack; distinct types prefer an adjacent superscript. */
-fun layoutDiscoveryCargo(at:Point,parentRadius:Double,items:List<DiscoveryCargo>,obstacles:List<CargoObstacle>):List<VisibleCargo>{
+fun layoutDiscoveryCargo(at:Point,parentRadius:Double,items:List<DiscoveryCargo>,obstacles:List<CargoObstacle>,envelope:HorizontalGuideEnvelope?=null):List<VisibleCargo>{
     if(items.isEmpty()||items.size>2)return emptyList()
     val cargo=items.sortedWith(compareBy<DiscoveryCargo>{it.kind}.thenBy{it.id})
     val r=if(parentRadius<=EXPEDITION_ROVER_RADIUS)11.1 else 13.5
@@ -53,12 +62,13 @@ fun layoutDiscoveryCargo(at:Point,parentRadius:Double,items:List<DiscoveryCargo>
         if(cargo.size==1)listOf(first)else listOf(first,first+Point(c.x*(if(same)5.0 else 2*r+1.2),0.0))
     }.toMutableList()
     if(cargo.size==2&&!same)for(a in corners)for(b in corners)if(a!=b)candidates+=listOf(anchor(a),anchor(b))
-    var best=candidates.first();var score=Double.POSITIVE_INFINITY
+    var best=candidates.first();var score=Double.POSITIVE_INFINITY;var bestOverflow=Double.POSITIVE_INFINITY
     for(points in candidates){
+        val overflow=points.sumOf{p->envelope?.overflow(p,r+.75)?:0.0}
         var n=points.sumOf{p->obstacles.sumOf{o->max(0.0,r+o.radius+1-p.distance(o.at)).pow(2)}}
         if(points.size==2&&!same)n+=max(0.0,r*2+1.2-points[0].distance(points[1])).pow(2)
-        if(n<score-1e-9){score=n;best=points}
-        if(n==0.0)break
+        if(overflow<bestOverflow-1e-9||abs(overflow-bestOverflow)<=1e-9&&n<score-1e-9){bestOverflow=overflow;score=n;best=points}
+        if(overflow==0.0&&n==0.0)break
     }
     return cargo.mapIndexed{i,c->VisibleCargo(best[i],r,c.kind,c.id,if(same)2 else 1)}
 }
@@ -81,31 +91,33 @@ fun WorldGeometry.discoveryPiratePosition():Point?{
     if(pirate.hex==null||pirate.hex=="frame")return if(frame.size==2)coord(frame[0],frame[1])else null
     return view.tiles.firstOrNull{it.id==pirate.hex&&it.resource!="unknown"}?.let{tile(it.id)}
 }
-fun WorldGeometry.discoveryPieces():DiscoveryPieceLayout{
+fun WorldGeometry.discoveryPieces(stops:List<Point> = marauderRoute(view)?.stops?.map{coord(it.x.toDouble(),it.y.toDouble())}.orEmpty()):DiscoveryPieceLayout{
     val d=view.discovery?:return DiscoveryPieceLayout(emptyList(),emptyList())
+    val anchors=discoveryGuideAnchors(stops)
+    val envelope=HorizontalGuideEnvelope(anchors.left-42.0,anchors.right+42.0)
     val rovers=d.rovers.values.groupBy{it.edge}.toSortedMap().flatMap{(edge,group)->
         val (a,b)=endPoints(graph.edges.getValue(edge))
         val settled=group.filter{it.inTransit!=true}.sortedBy{it.id}
         val at=expeditionRoverPositions(a,b,settled.size)
-        settled.mapIndexed{i,r->MobileRoverArt(r,at[i])}+group.filter{it.inTransit==true}.sortedBy{it.id}.map{MobileRoverArt(it,expeditionTransitPosition(a,b))}
+        settled.mapIndexed{i,r->MobileRoverArt(r,at[i])}+group.filter{it.inTransit==true}.sortedBy{it.id}.map{MobileRoverArt(it,expeditionTransitPosition(a,b,envelope))}
     }
     val depots=d.depots.toSortedMap().map{(vertex,depot)->DepotArt(vertex,depot,vertex(vertex))}
     val obstacles=graph.vertices.values.map{v->
-        CargoObstacle(vertex(v.id),if(v.id in view.buildings)24.0 else if(v.id in view.units)22.0 else 6.0,vertex=v.id)
+        CargoObstacle(vertex(v.id),if(v.id in d.depots||v.id in view.buildings)24.0 else if(v.id in view.units)22.0 else 6.0,vertex=v.id)
     }.toMutableList()
     for(tile in view.tiles.filter{it.resource!="unknown"}){
         if(discoverySite(tile.id)!=null)obstacles+=CargoObstacle(tile(tile.id),45.0)
         else if(tile.number!=null)obstacles+=CargoObstacle(tile(tile.id),24.0)
     }
-    discoveryPiratePosition()?.let{obstacles+=CargoObstacle(it,EXPEDITION_PIRATE_RADIUS)}
+    if(d.pirate?.hex?.let{it!="frame"}==true)discoveryPiratePosition()?.let{obstacles+=CargoObstacle(it,EXPEDITION_PIRATE_RADIUS)}
     rovers.forEach{obstacles+=CargoObstacle(it.at,EXPEDITION_ROVER_RADIUS,rover=it.rover.id)}
     val r=rovers.map{r->
-        val cargo=layoutDiscoveryCargo(r.at,EXPEDITION_ROVER_RADIUS,r.rover.cargo,obstacles.filter{it.rover!=r.rover.id})
+        val cargo=layoutDiscoveryCargo(r.at,EXPEDITION_ROVER_RADIUS,r.rover.cargo,obstacles.filter{it.rover!=r.rover.id},envelope)
         cargo.forEach{obstacles+=CargoObstacle(it.at,it.radius)}
         r.copy(cargo=cargo)
     }
     val dp=depots.map{depot->
-        val cargo=layoutDiscoveryCargo(depot.at,EXPEDITION_DEPOT_RADIUS,depot.depot.cargo,obstacles.filter{it.vertex!=depot.vertex})
+        val cargo=layoutDiscoveryCargo(depot.at,EXPEDITION_DEPOT_RADIUS,depot.depot.cargo,obstacles.filter{it.vertex!=depot.vertex},envelope)
         cargo.forEach{obstacles+=CargoObstacle(it.at,it.radius)}
         depot.copy(cargo=cargo)
     }
@@ -125,4 +137,31 @@ fun missionDeliveryChevron(center:Point,vertex:Point):List<Point> {
     val tip=center+radial*.8;val depth=r*3.5/90
     val base=tip-u*depth;val half=sqrt(3.0)*depth
     return listOf(base+n*half,tip,base-n*half)
+}
+
+/** Fixed guide anchors use true terrain/survey polygon edges, plus the
+ * decorative raid route's existing envelope, never current mobile chits.
+ * The static camera scene separately allows all mobile pieces and the
+ * parked Pirate frame so a live update cannot move or rescale the guides. */
+fun WorldGeometry.discoveryGuideAnchors(stops:List<Point> = emptyList()):Extents {
+    var result=Extents(Double.POSITIVE_INFINITY,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY,Double.NEGATIVE_INFINITY)
+    for(v in graph.vertices.values)result=result.include(vertex(v.id))
+    for(site in view.discoveryGeometry?.surveySites.orEmpty())for(corner in surveyCorners(site))result=result.include(corner)
+    for(stop in stops)result=result.include(stop,28.0)
+    return result
+}
+data class DiscoveryGuideLayout(val anchors:Extents,val scene:Extents,val missionProgressLeft:Double,val missionLeft:Double)
+fun WorldGeometry.discoveryGuideLayout(stops:List<Point> = emptyList(),guideWidth:Double=336.0,gap:Double=42.0):DiscoveryGuideLayout {
+    val board=discoveryGuideAnchors(stops)
+    val hasTracks=view.players.any{it.tracks!=null}
+    val hasMissions=view.discovery?.missions?.isNotEmpty()==true
+    val missionProgressLeft=board.right+gap
+    val missionLeft=missionProgressLeft+if(hasMissions)guideWidth+gap else 0.0
+    val guideScene=Extents(board.left-guideWidth-gap-(if(hasTracks)guideWidth+gap else 0.0),min(board.top,-650.0),missionLeft+guideWidth,max(board.bottom,650.0))
+    // Conservative 90-unit static clearance covers every possible Rover,
+    // transit and adjacent two-cargo stack without depending on its owner or turn.
+    var safety=Extents(board.left-90,board.top-90,board.right+90,board.bottom+90)
+    val frame=view.discoveryGeometry?.pirateFrame.orEmpty()
+    if(frame.size==2)safety=safety.include(coord(frame[0],frame[1]),EXPEDITION_PIRATE_RADIUS)
+    return DiscoveryGuideLayout(board,guideScene.union(safety),missionProgressLeft,missionLeft)
 }

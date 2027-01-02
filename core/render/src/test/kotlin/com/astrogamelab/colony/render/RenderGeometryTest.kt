@@ -16,7 +16,13 @@ class RenderGeometryTest {
         assertEquals(xy[1].jsonPrimitive.double,p.y,1e-6)
     }
     private fun discoveryReference(v:PublicView,ref:JsonObject){
-        val layout=WorldGeometry(v).discoveryPieces()
+        val world=WorldGeometry(v)
+        val stops=marauderRoute(v)?.stops?.map{world.coord(it.x.toDouble(),it.y.toDouble())}.orEmpty()
+        val anchors=world.discoveryGuideAnchors(stops)
+        val envelope=ref.getValue("guideEnvelope").jsonObject
+        assertEquals(envelope.getValue("left").jsonPrimitive.double,anchors.left-42,1e-6)
+        assertEquals(envelope.getValue("right").jsonPrimitive.double,anchors.right+42,1e-6)
+        val layout=world.discoveryPieces()
         val rr=ref.getValue("rovers").jsonArray
         val dd=ref.getValue("depots").jsonArray
         assertEquals(rr.size,layout.rovers.size);assertEquals(dd.size,layout.depots.size)
@@ -122,11 +128,33 @@ class RenderGeometryTest {
                 if(v.version==6){
                     val fullRef=refs.getValue(id).jsonObject
                     discoveryReference(v,fullRef.getValue("discovery").jsonObject)
+                    // Static layout is invariant even when the Pirate is taken from its
+                    // parked frame or cargo/rovers appear at the outer board edge.
+                    val wg=WorldGeometry(v)
+                    val stops=route?.stops?.map{wg.coord(it.x.toDouble(),it.y.toDouble())}.orEmpty()
+                    val layout=wg.discoveryGuideLayout(stops)
+                    val physical=wg.graph.vertices.keys.map(wg::vertex)+v.discoveryGeometry?.surveySites.orEmpty().flatMap(wg::surveyCorners)
+                    val expectedRight=maxOf(physical.maxOf{it.x},stops.maxOfOrNull{it.x+28}?:Double.NEGATIVE_INFINITY)
+                    assertEquals(id,expectedRight+42.0,layout.missionProgressLeft,1e-6)
+                    val d=requireNotNull(v.discovery)
+                    if(d.pirate!=null){
+                        val parked=WorldGeometry(v.copy(discovery=d.copy(pirate=DiscoveryPirate())))
+                        val atTile=v.tiles.first{it.resource!="unknown"}.id
+                        val moved=WorldGeometry(v.copy(discovery=d.copy(pirate=DiscoveryPirate(owner=0,hex=atTile),rovers=emptyMap(),depots=emptyMap())))
+                        assertEquals(id,layout,parked.discoveryGuideLayout(stops))
+                        assertEquals(id,layout,moved.discoveryGuideLayout(stops))
+                        parked.discoveryPiratePosition()?.let{p->
+                            assertTrue(id,p.x-EXPEDITION_PIRATE_RADIUS>=layout.scene.left&&p.x+EXPEDITION_PIRATE_RADIUS<=layout.scene.right)
+                            assertTrue(id,p.y-EXPEDITION_PIRATE_RADIUS>=layout.scene.top&&p.y+EXPEDITION_PIRATE_RADIUS<=layout.scene.bottom)
+                        }
+                    }
                     val scenes=fixture["scenes"]?.jsonArray.orEmpty();val expectedScenes=fullRef.getValue("scenes").jsonArray
                     assertEquals(expectedScenes.size,scenes.size)
                     for((scene,expected) in scenes.zip(expectedScenes)){
                         assertEquals(scene.jsonObject.getValue("features"),expected.jsonObject.getValue("features"))
-                        discoveryReference(json.decodeFromJsonElement<PublicSnapshot>(scene.jsonObject.getValue("expected")).view,expected.jsonObject.getValue("layout").jsonObject)
+                        val next=json.decodeFromJsonElement<PublicSnapshot>(scene.jsonObject.getValue("expected")).view
+                        discoveryReference(next,expected.jsonObject.getValue("layout").jsonObject)
+                        assertEquals(id,layout,WorldGeometry(next).discoveryGuideLayout(stops))
                     }
                 }
                 val world=WorldGeometry(v)

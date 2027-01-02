@@ -174,8 +174,11 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
         if(tv&&selected!=null)runCatching{playerFocus[selected]?.requestFocus()}
     }
     var notice by remember{mutableStateOf("")}
-    var inspection by remember{mutableStateOf<String?>(null)}
-    LaunchedEffect(inspection){if(inspection!=null){delay(5000);inspection=null}}
+    var inspection by remember{mutableStateOf<MapInspection?>(null)}
+    var inspectionRequest by remember{mutableLongStateOf(0L)}
+    // Key by the user interaction, not the frame, event queue or clicked text.
+    // Repeated clicks on the same badge each receive the full reading interval.
+    LaunchedEffect(inspection?.request){if(inspection!=null){delay(INSPECTION_DURATION_MS);inspection=null}}
     val queue=remember{mutableStateListOf<PublicEvent>()}
     var seen by remember{mutableStateOf<EventId?>(null)}
     LaunchedEffect(w.events){
@@ -245,11 +248,13 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
             if(snap!=null){
                 val raid=remember(snap.view.geometry,snap.view.stations,snap.view.raid!=null){marauderRoute(snap.view)}
                 val painter=remember(snap.view,snap.names,raid){BoardPainter(sprites,snap,raid)}
+                val latestPainter by rememberUpdatedState(painter)
                 val density=LocalDensity.current
                 val width=with(density){maxWidth.toPx()}.toDouble()
                 val height=with(density){maxHeight.toPx()}.toDouble()
                 val unit=LocalUiScale.current*density.density.toDouble()
-                val board=painter.bounds
+                val discoveryGuides=if(snap.view.discovery!=null)painter.world.discoveryGuideLayout(painter.raidPoints) else null
+                val board=discoveryGuides?.anchors?:painter.bounds
                 // Android may briefly report a collapsed viewport during rotation, inset
                 // changes or activity transitions. Do not fit an invalid camera, and keep
                 // the pan center in composition so it survives that transient measurement.
@@ -260,7 +265,7 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                 val hasMissions=snap.view.discovery?.missions?.isNotEmpty()==true
                 val guideW=336.0;val gap=42.0
                 val guideHalfHeight=if(snap.view.discovery!=null)650.0 else 430.0
-                val scene=board.copy(left=board.left-guideW-gap-(if(hasTracks)guideW+gap else 0.0)-(if(hasHauler)guideW+gap else 0.0),right=board.right+guideW+gap+(if(hasMissions)guideW+gap else 0.0),top=minOf(board.top,-guideHalfHeight),bottom=maxOf(board.bottom,guideHalfHeight))
+                val scene=discoveryGuides?.scene?:board.copy(left=board.left-guideW-gap-(if(hasTracks)guideW+gap else 0.0)-(if(hasHauler)guideW+gap else 0.0),right=board.right+guideW+gap+(if(hasMissions)guideW+gap else 0.0),top=minOf(board.top,-guideHalfHeight),bottom=maxOf(board.bottom,guideHalfHeight))
                 val zoomOut=fitCamera(scene,width,height,maxScale=if(tv)0.75*unit else .4*unit,margin=20*unit)
                 val zoom=if(zoomIn)if(tv)1.1*unit else 1.0*unit else zoomOut.scale
                 val camera=Camera(center,zoom).pan(0.0,0.0,scene,width,height)
@@ -274,10 +279,10 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                         else->false
                     }
                 }
-                Box(Modifier.fillMaxSize().then(controls).pointerInput(camera,snap.view.revision){
+                Box(Modifier.fillMaxSize().then(controls).pointerInput(camera,width,height){
                     detectTapGestures{tap->
                         val at=camera.world(Point(tap.x.toDouble(),tap.y.toDouble()),width,height)
-                        inspection=inspectPublic(snap,painter.world,at)
+                        inspection=latestSnapshot?.let{inspectPublic(it,latestPainter.world,at)}?.let{MapInspection(it,++inspectionRequest)}
                     }
                 }.pointerInput(zoomIn,scene,finished){
                     var accumulated=1f
@@ -301,10 +306,10 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                     guidePosition(board.left-gap-guideW-(if(hasTracks)guideW+gap else 0.0)-(if(hasHauler)guideW+gap else 0.0)){if(costs)Guide("Building costs",{costs=false}){BuildingCosts(snap.view,sprites)}else ColonyButton("Building costs",{costs=true})}
                     if(hasTracks)guidePosition(board.left-gap-guideW){if(development)Guide("Development · "+snap.names[selectedPlayer?:snap.view.active],{development=false}){Development(snap.view,selectedPlayer?:snap.view.active,sprites)}else ColonyButton("Development",{development=true})}
                     if(hasHauler)guidePosition(board.left-gap-guideW-(if(hasTracks)guideW+gap else 0.0)){if(haulerGuide)Guide("Hauler · "+snap.names[selectedPlayer?:snap.view.active],{haulerGuide=false}){HaulerGuide(snap.view,selectedPlayer?:snap.view.active,sprites)}else ColonyButton("Hauler",{haulerGuide=true})}
-                    if(hasMissions)guidePosition(board.right+gap){
+                    if(hasMissions)guidePosition(discoveryGuides?.missionProgressLeft?:board.right+gap){
                         if(missionProgress)Guide("Mission progress",{missionProgress=false}){DiscoveryMissionTracks(snap.view,sprites)}else ColonyButton("Mission progress",{missionProgress=true})
                     }
-                    guidePosition(board.right+gap+(if(hasMissions)guideW+gap else 0.0)){if(mission)Guide("Mission",{mission=false}){Mission(snap.view)}else ColonyButton("Mission",{mission=true})}
+                    guidePosition(discoveryGuides?.missionLeft?:board.right+gap+(if(hasMissions)guideW+gap else 0.0)){if(mission)Guide("Mission",{mission=false}){Mission(snap.view)}else ColonyButton("Mission",{mission=true})}
                     Column(Modifier.align(Alignment.BottomStart).padding(start=ui(18),bottom=ui(16)),verticalArrangement=Arrangement.spacedBy(ui(7))){
                         IconButton("zoom-in","Zoom in",{zoomIn=true},enabled=!zoomIn)
                         IconButton("zoom-out","Zoom out",{zoomIn=false},enabled=zoomIn)
@@ -368,7 +373,7 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
                     Spacer(Modifier.weight(1f))
                     IconButton("close","Close player information",::dismissPlayer)
                 }
-                notice.isNotBlank()||w.message!=null||inspection!=null->Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0xff15232c)).testTag("event-panel").padding(horizontal=ui(8),vertical=ui(5)),contentAlignment=Alignment.Center){TextLine(w.message?:inspection?:notice,15,true,color=Accent)}
+                notice.isNotBlank()||w.message!=null||inspection!=null->Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0xff15232c)).testTag("event-panel").padding(horizontal=ui(8),vertical=ui(5)),contentAlignment=Alignment.Center){TextLine(inspection?.text?:w.message?:notice,15,true,color=Accent)}
                 else->Unit
             }
 
@@ -451,7 +456,7 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
         }
         fun number(section:String,key:String)=reference.getValue(section).jsonObject.getValue(key).jsonPrimitive.int
         for(kind in kinds){
-            val recipe=prices.getValue(kind).jsonObject.entries.joinToString(""){(key,n)->key.repeat(n.jsonPrimitive.int)}
+            val recipe=orderedResourceRecipe(prices.getValue(kind).jsonObject)
             val name=when(kind){
                 "habitat"->"Habitat · 1 VP";"depot"->"Depot · 2 VP";"base"->"Outpost · 2 VP"
                 "colonist"->"Colonist · Build Habitat";"boost"->"Extra movement · +${number("movement","oxygen")} points";else->pretty(kind)
@@ -469,7 +474,7 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     if(advanced)rows+=listOf(Cost("Deploy / Promote Guardian","guardian-1-standby.webp","OW"),Cost("Ready Guardian","guardian-1-ready.webp","F"),Cost("Build Perimeter","base.webp","MM"))
     else if(v.discovery==null)rows+=Cost("Development card","cache.png","OFW")
     for(r in rows){
-        Row(Modifier.fillMaxWidth().heightIn(min=ui(46)),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(5))){
+        Row(Modifier.fillMaxWidth().heightIn(min=ui(46)).testTag("cost-row-${r.name.substringBefore(" · ")}"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(5))){
             if(r.asset=="road"||r.name=="Bridge")CostRouteIcon(r.name=="Bridge")
             else if(r.name=="Build Perimeter"){
                 Box(Modifier.size(ui(35)).border(ui(2),Color.White,RoundedCornerShape(ui(18))),contentAlignment=Alignment.Center){

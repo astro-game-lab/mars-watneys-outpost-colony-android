@@ -15,7 +15,16 @@ const result=fixtures.map(f=>{
  function discoveryReference(view){
   if(view.version!==6||!discovery)return null;
   const g=view.geometry,graph={...g,vertices:new Map(Object.entries(g.vertices)),edges:new Map(Object.entries(g.edges))};
-  return discovery.discoveryPieceLayout(view,graph,p=>[(p.x-(g.bounds.x[0]+g.bounds.x[1])/2)*45*Math.sqrt(3),(p.y-(g.bounds.y[0]+g.bounds.y[1])/2)*45]);
+  const coords=p=>[(p.x-(g.bounds.x[0]+g.bounds.x[1])/2)*45*Math.sqrt(3),(p.y-(g.bounds.y[0]+g.bounds.y[1])/2)*45];
+  // Match the live SVG renderer's fixed guide anchors (not movable art).
+  const x=[...graph.vertices.values()].map(p=>coords(p)[0]);
+  for(const site of view.discoveryGeometry?.surveySites??[]){
+   const [sx,sy]=site.center;x.push(coords({x:sx-1,y:sy})[0],coords({x:sx+1,y:sy})[0]);
+  }
+  const route=view.raid?marauderRoute(graph,view.stations,true):null;
+  for(const [rx,ry] of route?.stops??[]){const p=coords({x:rx,y:ry})[0];x.push(p-28,p+28);}
+  const guideEnvelope={left:Math.min(...x)-42,right:Math.max(...x)+42};
+  return {...discovery.discoveryPieceLayout(view,graph,coords,guideEnvelope),guideEnvelope};
  }
  const discoveryRef=discoveryReference(v);
  return {id:f.id,route,mission:mission(v),...(discoveryRef?{discovery:discoveryRef,scenes:(f.scenes??[]).map(scene=>({features:scene.features,layout:discoveryReference(scene.expected.view)}))}:{})};

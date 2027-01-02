@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.astrogamelab.colony.render.Point
-import com.astrogamelab.colony.render.WorldGeometry
+import com.astrogamelab.colony.render.*
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -524,6 +524,22 @@ class QualificationTest {
         compose.waitForIdle()
         val viewport=compose.onNodeWithTag("map-viewport")
         val before=viewport.fetchSemanticsNode().boundsInRoot
+        val lane=compose.onNodeWithTag("mission-lane-innovation-0").assertIsDisplayed()
+        val laneBounds=lane.fetchSemanticsNode().boundsInRoot
+        val d=requireNotNull(snapshot.view.discovery)
+        val parked=snapshot.copy(view=snapshot.view.copy(discovery=d.copy(pirate=DiscoveryPirate())))
+        val moved=snapshot.copy(view=snapshot.view.copy(discovery=d.copy(pirate=DiscoveryPirate(owner=0,hex=snapshot.view.tiles.first{it.resource!="unknown"}.id))))
+        compose.runOnIdle{state=Screen.Watching(id,"Nova123",FrameState(id,4,parked))}
+        assertEquals(laneBounds,lane.fetchSemanticsNode().boundsInRoot)
+        compose.runOnIdle{state=Screen.Watching(id,"Nova123",FrameState(id,5,moved))}
+        assertEquals(laneBounds,lane.fetchSemanticsNode().boundsInRoot)
+        assertEquals(before,viewport.fetchSemanticsNode().boundsInRoot)
+        compose.runOnIdle{state=Screen.Watching(id,"Nova123",FrameState(id,6,snapshot,lastDice=snapshot.view.lastRoll))}
+        val costRow=hasAnyAncestor(hasTestTag("cost-row-Colonist"))
+        val x=listOf("power.png","materials.png","oxygen.png","food.png").map{asset->
+            compose.onNode(costRow and hasTestTag("cost-card-$asset"),useUnmergedTree=true).fetchSemanticsNode().boundsInRoot.left
+        }
+        assertTrue("Colonist resources are ordered P,M,O,F",x.zipWithNext().all{(a,b)->a<b})
         val pixels=renderedMapPixels(viewport)
         compose.onNodeWithTag("menu").performClick()
         compose.onNodeWithContentDescription("Hide Mission progress").assertIsDisplayed()
@@ -544,13 +560,51 @@ class QualificationTest {
             UiDevice.getInstance(instrumentation).pressDPadRight()
         }
         val winner=snapshot.copy(view=snapshot.view.copy(phase="finished",winner=0,winners=listOf(0)),closed="finished")
-        compose.runOnIdle{state=Screen.Watching(id,"Nova123",FrameState(id,4,winner,ended="finished"))}
+        compose.runOnIdle{state=Screen.Watching(id,"Nova123",FrameState(id,7,winner,ended="finished"))}
         compose.onNodeWithTag("finished-dialog").assertIsDisplayed()
         if(tv){
             compose.onNodeWithTag("finished-leave").assertIsFocused()
             UiDevice.getInstance(instrumentation).pressDPadCenter()
         }else compose.onNodeWithTag("finished-leave").performClick()
         compose.waitUntil(5000){left}
+    }
+
+    @Test fun discoveryBadgeReadingIntervalSurvivesLiveFramesAndSameBadgeRetap(){
+        val f=fixture("discovery-research-partnerships-4-variable")
+        val candidates=listOf(f.getValue("expected"))+f["scenes"]?.jsonArray.orEmpty().map{it.jsonObject.getValue("expected")}
+        val json=Json{ignoreUnknownKeys=true}
+        val snapshot=candidates.map{json.decodeFromJsonElement<PublicSnapshot>(it)}.first{snap->snap.view.discovery?.sites?.values?.any{it.kind=="research-station"}==true}
+        val v=snapshot.view;val world=WorldGeometry(v)
+        val station=requireNotNull(v.discovery).sites.entries.first{it.value.kind=="research-station"}
+        val badge=world.tile(station.key)+Point(54.0,-30.6)
+        val label=requireNotNull(inspectDiscovery(snapshot,world,badge))
+        val id="discovery-research-partnerships-4-variable"
+        var state by mutableStateOf(Screen.Watching(id,"Nova123",FrameState(id,1,snapshot)))
+        compose.setContent{ColonyApp(state,tv,{},{},{},{})}
+        compose.onNodeWithTag("zoom-out").performClick()
+        val canvas=compose.onNodeWithTag("map-canvas").assertIsDisplayed()
+        val rect=canvas.fetchSemanticsNode().boundsInRoot
+        val rootH=compose.onRoot().fetchSemanticsNode().boundsInRoot.height.toDouble()
+        val density=instrumentation.targetContext.resources.displayMetrics.density.toDouble()
+        val unit=(rootH/density/1080.0).coerceIn(.25,2.0)*density
+        val layout=world.discoveryGuideLayout()
+        val fitted=fitCamera(layout.scene,rect.width.toDouble(),rect.height.toDouble(),if(tv)0.75*unit else 0.4*unit,20*unit)
+        val camera=Camera(layout.anchors.center,fitted.scale).pan(0.0,0.0,layout.scene,rect.width.toDouble(),rect.height.toDouble())
+        val position=camera.screen(badge,rect.width.toDouble(),rect.height.toDouble())
+        compose.mainClock.autoAdvance=false
+        try{
+            fun clickBadge(){canvas.performTouchInput{click(Offset(position.x.toFloat(),position.y.toFloat()))};compose.mainClock.advanceTimeByFrame();compose.waitForIdle()}
+            fun visible(){compose.onNodeWithText(label).assertIsDisplayed()}
+            fun advance(ms:Long){compose.mainClock.advanceTimeBy(ms);compose.waitForIdle()}
+            clickBadge();visible()
+            advance(1000)
+            val newSnapshot=snapshot.copy(view=v.copy(revision=v.revision+1))
+            val notice=PublicEvent(EventId(2,0),"credits",buildJsonObject{put("actor",0);put("change",1)})
+            compose.runOnIdle{state=state.copy(frame=FrameState(id,2,newSnapshot),events=listOf(notice))}
+            advance(500);visible()
+            clickBadge();advance(3800);visible()
+            advance(1400);compose.onNodeWithText(label).assertDoesNotExist()
+        } finally {compose.mainClock.autoAdvance=true}
     }
 
 }

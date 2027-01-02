@@ -1,3 +1,10 @@
+## 1.2.0 RC2 — Discovery feedback
+
+- Canonical Power, Materials, Oxygen, Food, Water resource icon order in Discovery building costs, with unchanged upstream recipes.
+- Guide placement and camera bounds stay fixed when the Space Pirate, Rovers or cargo move. Mission progress maintains the exact 42-unit terrain gutter; the parked Pirate remains reachable by panning; cargo and transit markers adapt inward to stay clear of fixed guide cards.
+- Public map inspection retains its existing five-second reading interval independently of incoming bot/live events; each new tap restarts the interval. No exchange-for-Credits player action is introduced to the read-only spectator.
+- Increment versionCode to 15; preserve the package and signing identity.
+
 ## 1.2.0 RC1 — Discovery spectator candidate
 
 - Add native read-only support for Colony 1.7.0's seven Discovery scenarios, 3–6 players: mobile Rover chits, collision-aware cargo, Depots, revealed mission facilities, research benefits, Mission Control markers, owner-coloured Space Pirate, mission progress lanes and public mission VP breakdown.
