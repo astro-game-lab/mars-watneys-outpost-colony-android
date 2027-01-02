@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-revision=7768d9f11c3f486c07b6bfa348f6651c30502983
+revision=02e5ce3be2a5244cf529aa474ff0c6847dc112eb
 work="$(mktemp -d)"
 pid=
 cleanup(){ if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; rm -rf "$work"; }
