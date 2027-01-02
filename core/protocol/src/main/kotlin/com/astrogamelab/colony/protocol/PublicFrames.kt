@@ -9,7 +9,7 @@ private val json = Json { ignoreUnknownKeys = true; explicitNulls = false; isLen
 private val strictDiscoveryJson=Json { ignoreUnknownKeys=false; explicitNulls=false; isLenient=false }
 private const val MAX_FRAME = 2 * 1024 * 1024
 private const val MAX_SEQ = 9_007_199_254_740_991L
-private val excluded = setOf("hand","cards","resources","basic","commodities","development","held","layout","seed","initial","log","fog","deck","deckSize","available","owed","offer","lastTrade","progressChoice","choice","effect","privateIds","targets","rewardCards","stationBag","known","pendingPort","retreat","contract","token","proof","email","memory","mySamples","pool","pools","spent","hands","deckDiscard","prosperityFlow","replacedTurn","attempted")
+private val excluded = setOf("hand","cards","resources","basic","commodities","development","held","layout","seed","initial","log","fog","deck","deckSize","available","owed","offer","lastTrade","progressChoice","choice","effect","privateIds","targets","rewardCards","stationBag","known","pendingPort","retreat","contract","token","proof","email","memory","mySamples","pool","pools","spent","hands","deckDiscard","prosperityFlow","replacedTurn","attempted","clock")
 private val eventFields = mapOf(
     "dice" to setOf("roll"), "award" to setOf("award"), "turn" to setOf("actor","turn"),
     "structure" to setOf("actor","kind","vertex"), "route" to setOf("actor","kind","edge"),

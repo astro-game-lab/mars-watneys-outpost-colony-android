@@ -14,14 +14,22 @@ const {mission}=await import(pathToFileURL(resolve(upstream,"src/mission.js")));
 const {RULES6}=await import(pathToFileURL(resolve(upstream,"src/discovery-profiles.js")));
 const {costs}=await import(pathToFileURL(resolve(upstream,"src/rules/world.js")));
 mkdirSync(out,{recursive:true});
-const content=[],index={};
-for(const f of fixtures.filter(f=>f.expected.view.version===6)){
- const m=mission(f.expected.view);
- assert.ok(m.title&&m.objective&&m.rows?.length,"Missing mission guide "+f.id);
- const signature=JSON.stringify(m);
- let i=content.findIndex(x=>JSON.stringify(x)===signature);
- if(i<0){i=content.length;content.push(m);}
- index[f.id]=i;
+function reference(selected){
+ const content=[],index={};
+ for(const f of selected){
+  const m=mission(f.expected.view);
+  assert.ok(m.title&&m.objective&&m.rows?.length,"Missing mission guide "+f.id);
+  const signature=JSON.stringify(m);
+  let i=content.findIndex(x=>JSON.stringify(x)===signature);
+  if(i<0){i=content.length;content.push(m);}
+  index[f.id]=i;
+ }
+ return {index,content};
+}
+const discoveryReference=reference(fixtures.filter(f=>f.expected.view.version===6));
+if(process.argv[5]){
+ const legacyReference=reference(fixtures.filter(f=>f.expected.view.version!==6));
+ writeFileSync(resolve(process.argv[5]),JSON.stringify(legacyReference)+"\n");
 }
 writeFileSync(resolve(out,"costs.json"),JSON.stringify({build:{road:costs.road,habitat:costs.habitat,base:costs.base,...RULES6.cost,boost:{O:1}},movement: RULES6.movement,credits: RULES6.credits},null,2)+"\n");
-writeFileSync(resolve(out,"instructions.json"),JSON.stringify({index,content},null,2)+"\n");
+writeFileSync(resolve(out,"instructions.json"),JSON.stringify(discoveryReference,null,2)+"\n");

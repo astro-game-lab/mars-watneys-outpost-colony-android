@@ -105,6 +105,38 @@ class PublicFramesTest {
         assertTrue(reducer.accept(render(withView(JsonObject(v+("actions" to actions))))) is FrameResult.Reconnect)
         assertEquals(baseline,reducer.state)
     }
+    @Test fun privateSeatClockNeverEntersPublicSnapshotsDeltasOrEvents() {
+        val fs=fixtures()
+        for(f in listOf(fs.first(),fs.first{id(it)=="discovery-grand-discovery-6-variable"})){
+            val reducer=PublicFrameReducer(id(f))
+            val before=frame(f,"before")
+            val baseline=applied(reducer.accept(render(before)),"clean public baseline").state
+            val clock=buildJsonObject {
+                put("kind","mandatory");put("deadline",123456789L)
+                put("remaining",12000);put("frozen",false);put("serverNow",123444789L)
+            }
+            val delta=frame(f,"delta")
+            val snapshot=delta.getValue("snapshot").jsonObject
+            val supplied= snapshot.getValue("view").jsonObject
+            val full=JsonObject(before+("seq" to JsonPrimitive(baseline.seq+1)))
+            val fullSnapshot=full.getValue("snapshot").jsonObject
+            val fullView=fullSnapshot.getValue("view").jsonObject
+            val privateEnvelope=JsonObject(full+("clock" to clock))
+            val privateSnapshot=JsonObject(full+("snapshot" to JsonObject(fullSnapshot+("clock" to clock))))
+            val privateFullView=JsonObject(full+("snapshot" to JsonObject(fullSnapshot+("view" to JsonObject(fullView+("clock" to JsonNull))))))
+            val privateDelta=JsonObject(delta+("snapshot" to JsonObject(snapshot+("view" to JsonObject(supplied+("clock" to clock))))))
+            val privateEvents=buildJsonArray { add(buildJsonObject {
+                put("seq",baseline.seq+1);put("events",buildJsonArray { add(buildJsonObject {put("type","turn");put("actor",0);put("turn",1);put("clock",clock)}) })
+            }) }
+            val privateEventFrame=JsonObject(full+("events" to privateEvents))
+            for(bad in listOf(privateEnvelope,privateSnapshot,privateFullView,privateDelta,privateEventFrame)){
+                assertTrue("reject even a null or nested private clock",reducer.accept(render(bad)) is FrameResult.Reconnect)
+                assertEquals(baseline,reducer.state)
+            }
+            val valid=applied(reducer.accept(render(delta)),"clock-free public delta remains valid")
+            assertEquals(f.getValue("expected").jsonObject.getValue("view"),valid.state.rawView)
+        }
+    }
     @Test fun removingKeysAndReconnectSnapshot() {
         val f=fixtures().first()
         val before=frame(f,"before")

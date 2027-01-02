@@ -4,6 +4,8 @@ import android.content.pm.PackageManager
 import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -445,6 +447,29 @@ class QualificationTest {
         }
         capture("rc4-public-guide-cost-cards")
     }
+    @Test fun rc3BuildingCostsAreCenteredWithoutAnnotationsOrFooters(){
+        val f=fixture("discovery-grand-discovery-6-variable")
+        val snapshot=Json{ignoreUnknownKeys=true}.decodeFromJsonElement<PublicSnapshot>(f.getValue("expected"))
+        val sprites=Sprites(instrumentation.targetContext)
+        // Independent native cost-guide composable at its actual 336-unit
+        // width minus 14-unit guide padding on each side: avoid camera/viewport
+        // clipping in this row-layout assertion.
+        compose.setContent{Column(Modifier.width(308.dp)){BuildingCosts(snapshot.view,sprites)}}
+        for(name in listOf("Road","Habitat","Depot","Rover","Colonist","Crew","Extra movement")){
+            val row=hasAnyAncestor(hasTestTag("cost-row-$name"))
+            val graphic=compose.onNode(row and hasTestTag("cost-icon-$name"),useUnmergedTree=true)
+                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val text=compose.onNode(row and hasText(name),useUnmergedTree=true)
+                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue("$name graphic-to-name clearance",text.left-graphic.right>=graphic.width*7f/35f-1f)
+            assertEquals("$name vertically centered",(graphic.top+graphic.bottom)/2,(text.top+text.bottom)/2,1f)
+        }
+        compose.onNodeWithText("Colonist · Build Habitat").assertDoesNotExist()
+        compose.onNodeWithText("Habitat · 1 VP").assertDoesNotExist()
+        compose.onNodeWithText("Depot · 2 VP").assertDoesNotExist()
+        compose.onNodeWithText("Extra movement · +2 points").assertDoesNotExist()
+        compose.onNodeWithText("Supply exchange:",substring=true).assertDoesNotExist()
+    }
     @Test fun opensAllPublicConfigurations(){
         val json=Json{ignoreUnknownKeys=true}
         var state by mutableStateOf<Screen>(Screen.Loading)
@@ -540,6 +565,7 @@ class QualificationTest {
             compose.onNode(costRow and hasTestTag("cost-card-$asset"),useUnmergedTree=true).fetchSemanticsNode().boundsInRoot.left
         }
         assertTrue("Colonist resources are ordered P,M,O,F",x.zipWithNext().all{(a,b)->a<b})
+
         val pixels=renderedMapPixels(viewport)
         compose.onNodeWithTag("menu").performClick()
         compose.onNodeWithContentDescription("Hide Mission progress").assertIsDisplayed()

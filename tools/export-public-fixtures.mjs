@@ -20,7 +20,7 @@ const {seeded}=await load('test/scenario.js');
 installSpatial(spatial);
 installV5();
 const {prosperityScenarios}=await load("src/prosperity-profiles.js");
-const denied=new Set(["mySamples","pool","pools","spent","hands","prosperityFlow","hand","cards","resources","basic","commodities","development","held","layout","seed","initial","log","fog","deck","deckSize","available","owed","offer","lastTrade","progressChoice","choice","effect","privateIds","targets","rewardCards","stationBag","known","pendingPort","retreat","contract","token","proof","email","memory"]);
+const denied=new Set(["mySamples","pool","pools","spent","hands","prosperityFlow","hand","cards","resources","basic","commodities","development","held","layout","seed","initial","log","fog","deck","deckSize","available","owed","offer","lastTrade","progressChoice","choice","effect","privateIds","targets","rewardCards","stationBag","known","pendingPort","retreat","contract","token","proof","email","memory","clock"]);
 function audit(view){
  function walk(value){
   if(value&&typeof value==='object')for(const [k,x] of Object.entries(value)){assert.ok(!denied.has(k),'Unexpected private key '+k);walk(x)}

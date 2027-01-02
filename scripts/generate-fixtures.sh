@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-revision=a0f679ff4e8e4a26a1ea7dccd93addfa1ee91c7b
+revision=ceba7a6edd2204488b40350513a3cd3af3c0b246
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 git -C "$work" init -q
@@ -17,7 +17,8 @@ node "$root/tools/export-render-fixtures.mjs" "$work" "$root/core/protocol/src/t
 
 # The same exact upstream owns approved artwork bytes and native guide data.
 if [[ -d "$work/assets/discovery" ]]; then
-  node "$root/tools/export-discovery-guides.mjs" "$work" "$root/core/protocol/src/test/resources" "$work/native-discovery-guides"
+  node "$root/tools/export-discovery-guides.mjs" "$work" "$root/core/protocol/src/test/resources" "$work/native-discovery-guides" "$work/mission-reference.json"
+  cmp "$work/mission-reference.json" "$root/app/src/main/assets/colony/mission-reference.json"
   for file in costs.json instructions.json; do
     cmp "$work/native-discovery-guides/$file" "$root/app/src/main/assets/colony/discovery/$file"
   done

@@ -442,11 +442,10 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
         }
     }
 }
-@Composable private fun BuildingCosts(v:PublicView,s:Sprites){
+@Composable internal fun BuildingCosts(v:PublicView,s:Sprites){
     val advanced=v.players.any{it.tracks!=null}
     data class Cost(val name:String,val asset:String,val recipe:String)
     val rows=mutableListOf<Cost>()
-    var discoveryEconomy:String?=null
     if(v.discovery!=null){
         val context=LocalContext.current
         val reference=remember{context.assets.open("colony/discovery/costs.json").bufferedReader().use{Json.parseToJsonElement(it.readText()).jsonObject}}
@@ -454,19 +453,17 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
         val kinds=listOf("road","habitat","depot","rover","colonist","crew","base","boost").filter{
             (it!="crew"||v.discovery?.pirate!=null)&&(it!="base"||advanced)
         }
-        fun number(section:String,key:String)=reference.getValue(section).jsonObject.getValue(key).jsonPrimitive.int
         for(kind in kinds){
             val recipe=orderedResourceRecipe(prices.getValue(kind).jsonObject)
             val name=when(kind){
-                "habitat"->"Habitat · 1 VP";"depot"->"Depot · 2 VP";"base"->"Outpost · 2 VP"
-                "colonist"->"Colonist · Build Habitat";"boost"->"Extra movement · +${number("movement","oxygen")} points";else->pretty(kind)
+                "base"->"Outpost"
+                "boost"->"Extra movement";else->pretty(kind)
             }
             val asset=when(kind){"road"->"road";"habitat"->"habitat.png";"base"->"base.webp";"rover","boost"->"rover.png";else->"discovery/$kind.png"}
             rows+=Cost(name,asset,recipe)
         }
-        discoveryEconomy="Supply exchange: ${countLabel(number("credits","rate"),"identical resource")} → 1 resource or Credit. ${countLabel(number("credits","buy"),"Credit")} → 1 resource · ${countLabel(number("credits","buyLimit"),"time")} per turn"+if(v.discovery?.missions?.containsKey("innovation")==true)" (Exchange License permits additional eligible sales for Credits)" else ""
     }else{
-        rows+=listOf(Cost("Road","road","PM"),Cost("Habitat · 1 VP","habitat.png","PMOF"),Cost("Outpost · 2 VP","base.webp","FFWWW"))
+        rows+=listOf(Cost("Road","road","PM"),Cost("Habitat","habitat.png","PMOF"),Cost("Outpost","base.webp","FFWWW"))
     }
     if(v.version==2||v.version==4||v.config.scenarioId in setOf("badlands-cargo","territorial-trade"))rows+=Cost("Rover","rover.png","PO")
     if(v.prosperityGeometry?.bridgeSites?.isNotEmpty()==true)rows+=Cost("Bridge","prosperity/bridge.png","PMM")
@@ -474,20 +471,20 @@ internal fun eventText(event:PublicEvent,s:PublicSnapshot):String{
     if(advanced)rows+=listOf(Cost("Deploy / Promote Guardian","guardian-1-standby.webp","OW"),Cost("Ready Guardian","guardian-1-ready.webp","F"),Cost("Build Perimeter","base.webp","MM"))
     else if(v.discovery==null)rows+=Cost("Development card","cache.png","OFW")
     for(r in rows){
-        Row(Modifier.fillMaxWidth().heightIn(min=ui(46)).testTag("cost-row-${r.name.substringBefore(" · ")}"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(5))){
-            if(r.asset=="road"||r.name=="Bridge")CostRouteIcon(r.name=="Bridge")
-            else if(r.name=="Build Perimeter"){
-                Box(Modifier.size(ui(35)).border(ui(2),Color.White,RoundedCornerShape(ui(18))),contentAlignment=Alignment.Center){
-                    Box(Modifier.size(ui(28)).background(Color(0xff132333),RoundedCornerShape(ui(14))).border(ui(2),Color.White,RoundedCornerShape(ui(14))),contentAlignment=Alignment.Center){Sprite(s,r.asset,26)}
-                }
-            }else if(r.asset.startsWith("guardian"))Box(Modifier.size(ui(35)).background(Color(0xff152432),RoundedCornerShape(ui(18))).border(ui(2),Color.White,RoundedCornerShape(ui(18))),contentAlignment=Alignment.Center){Sprite(s,r.asset,27)}
-            else Sprite(s,r.asset,35)
+        Row(Modifier.fillMaxWidth().heightIn(min=ui(46)).testTag("cost-row-${r.name}"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(ui(8))){
+            Box(Modifier.testTag("cost-icon-${r.name}")){
+                if(r.asset=="road"||r.name=="Bridge")CostRouteIcon(r.name=="Bridge")
+                else if(r.name=="Build Perimeter"){
+                    Box(Modifier.size(ui(35)).border(ui(2),Color.White,RoundedCornerShape(ui(18))),contentAlignment=Alignment.Center){
+                        Box(Modifier.size(ui(28)).background(Color(0xff132333),RoundedCornerShape(ui(14))).border(ui(2),Color.White,RoundedCornerShape(ui(14))),contentAlignment=Alignment.Center){Sprite(s,r.asset,26)}
+                    }
+                }else if(r.asset.startsWith("guardian"))Box(Modifier.size(ui(35)).background(Color(0xff152432),RoundedCornerShape(ui(18))).border(ui(2),Color.White,RoundedCornerShape(ui(18))),contentAlignment=Alignment.Center){Sprite(s,r.asset,27)}
+                else Sprite(s,r.asset,35)
+            }
             TextLine(r.name,13,modifier=Modifier.weight(1f))
             Row(horizontalArrangement=Arrangement.spacedBy(ui(2))){r.recipe.forEach{resourceArt[it.toString()]?.let{a->CardCost(s,a)}}}
         }
     }
-    discoveryEconomy?.let{TextLine(it,15)}
-    if(!advanced&&v.discovery==null)TextLine("An Outpost replaces a Habitat. Play one development card per turn, starting the turn after purchase. VP cards count automatically.",15)
 }
 @Composable private fun Development(v:PublicView,id:Int,s:Sprites){
     val tracks=v.players[id].tracks?:return

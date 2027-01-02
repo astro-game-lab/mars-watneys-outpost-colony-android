@@ -1,3 +1,10 @@
+## 1.2.0 RC3 — Building costs and public spectator consistency
+
+- Align building cost illustrations and names on one centerline, leave an eight-unit gap and remove redundant VP/action labels under the item names. Resource quantities and canonical order remain unchanged.
+- Remove prose from the cost-card footer. Keep relevant rules in the right-hand Mission instructions, including Occupation's immediately resolved development cards and Discovery's Exchange License exception, without repeating existing rules.
+- The native app remains read-only and renders no private player countdown.
+- Increment versionCode to 16; preserve the package and signing identity.
+
 ## 1.2.0 RC2 — Discovery feedback
 
 - Canonical Power, Materials, Oxygen, Food, Water resource icon order in Discovery building costs, with unchanged upstream recipes.
